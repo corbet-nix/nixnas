@@ -7,11 +7,32 @@
 { config, lib, pkgs, ... }:
 let
   cfg = config.nixnas;
+  releaseCblocks = import ../lib/f2fs-release-cblocks.nix { inherit pkgs; };
 in
 {
   config = lib.mkIf cfg.enable {
+    # ── f2fs compression release pass, ongoing case (modules/lib/f2fs-release-cblocks.nix):
+    #    LOCAL builds (auto-upgrade's `nixos-rebuild`) run on this box's OWN nix-daemon, so
+    #    Nix's post-build-hook fires per new output — no full-store rescan needed here, unlike
+    #    the image-build (disk.nix) and rescue-maintain (foreign-store `nix copy`) call sites,
+    #    which this hook can never see. usb-mode only: a hot-mode MAIN's /nix is never f2fs.
+    nix.extraOptions = lib.mkIf (cfg.store.location == "usb") ''
+      post-build-hook = ${pkgs.writeShellScript "nixnas-release-post-build-hook" ''
+        #!/bin/sh
+        # shellcheck disable=SC2086
+        # $OUT_PATHS is Nix's own space-separated list (store paths never contain spaces) —
+        # unquoted expansion is the documented, intentional way to consume it.
+        exec ${releaseCblocks}/bin/nixnas-f2fs-release-cblocks $OUT_PATHS
+      ''}
+    '';
     # ── Kill avoidable stick writes (only /nix + ESP persist; root is tmpfs) ──
-    services.journald.storage = "volatile";              # logs to RAM, never /var/log/journal
+    # Logs → RAM by default. `store.persistLogs` (temporary debug) instead keeps the journal
+    # on the stick's store so it survives a reboot/crash — writes the stick, hence off by default.
+    services.journald.storage = if cfg.store.persistLogs then "persistent" else "volatile";
+    systemd.tmpfiles.rules = lib.mkIf cfg.store.persistLogs [ "d /nix/nixnas/journal 0700 root root - -" ];
+    fileSystems."/var/log/journal" = lib.mkIf cfg.store.persistLogs {
+      device = "/nix/nixnas/journal"; fsType = "none"; options = [ "bind" ]; neededForBoot = true;
+    };
     systemd.coredump.settings.Coredump.Storage = "none";   # don't spool coredumps
     boot.tmp.useTmpfs = true;                            # /tmp in RAM
     documentation.enable = lib.mkDefault false;          # smaller closure → fewer bytes per update
@@ -27,15 +48,24 @@ in
     };
 
     # ── store.preload: warm the booted closure into the (compress-)cache, so runtime
-    #    reads come from RAM and the slow stick is untouched — copytoram done right. ──
+    #    reads come from RAM and the slow stick is untouched — copytoram done right.
+    #    Field-proven (first real deployment, 2026-07-04): right after boot/switch on a
+    #    ~5 MB/s stick, this closure read starved interactive use — SSH accepted
+    #    connections but shells took >30 s to exec, exactly when an operator needs the
+    #    box responsive. Warming is a background optimization and must NEVER compete
+    #    with the operator: idle IO class + idle CPU policy + Nice=19 (the nice value
+    #    is belt-and-braces — it only matters if the policy ever falls back to
+    #    SCHED_OTHER; under SCHED_IDLE it is moot). ──
     systemd.services.nixnas-store-preload = lib.mkIf cfg.store.preload {
       description = "Warm the booted closure into RAM (compress-)cache";
       wantedBy = [ "multi-user.target" ];
       after = [ "multi-user.target" ];
       serviceConfig = {
         Type = "oneshot";
+        # Strictly-background scheduling: only use disk/CPU when nobody else wants them.
         Nice = 19;
         IOSchedulingClass = "idle";
+        CPUSchedulingPolicy = "idle";
         ExecStart = pkgs.writeShellScript "nixnas-store-preload" ''
           ${pkgs.nix}/bin/nix-store -qR /run/current-system \
             | ${pkgs.findutils}/bin/xargs -r ${pkgs.vmtouch}/bin/vmtouch -t -q

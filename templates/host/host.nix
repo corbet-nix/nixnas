@@ -15,43 +15,57 @@
     # At least one key is REQUIRED — password login is off.
     admin.authorizedKeys = [ "ssh-ed25519 AAAA… you@host" ];
 
-    # initrd-SSH host key: the box's stable unlock identity across re-images. Generate it
-    # ONCE and `git add` it in THIS (private) repo — flakes only see git-tracked files, and
-    # it must be embedded in the initrd, so it cannot come from sops/`/run/secrets`:
-    #   ssh-keygen -t ed25519 -N "" -f initrd_host_ed25519_key && git add -f initrd_host_ed25519_key
-    boot.remoteUnlock.hostKeyPath = ./initrd_host_ed25519_key;
+    # initrd-SSH host key: with the defaults (secureBoot + tpm2 below, sealHostKey=true)
+    # the key is generated + TPM2-SEALED on first boot — nothing to provide here. Only a
+    # box WITHOUT a TPM sets `boot.remoteUnlock.sealHostKey = false` and supplies a
+    # plaintext key via `boot.remoteUnlock.hostKeyPath` (generate once, `git add -f` it in
+    # THIS private repo; it lands on the plaintext ESP — LAN/tailnet-only).
 
     # The USB stick nixnas partitions. This is the ONLY device nixnas ever touches.
     boot.usb.device = "/dev/disk/by-id/usb-…";
 
     boot.secureBoot.enable = true;
     crypto.tpm2.enable = true;
-    # crypto.recovery.vaultwardenUrl = "https://vault.example.invalid";
-    # crypto.recovery.credsSops      = config.sops.secrets."vaultwarden-escrow".path;
 
-    storage.pools.hot = {
-      name = "hot";     # your HOT (SSD) pool — you create it by hand; nixnas only imports it
-      luksDevices = [ "/dev/disk/by-id/ata-…" ];
+    # Your LUKS members as name → device (any FS on top — ZFS/btrfs/xfs). Each opens at
+    # /dev/mapper/<name>, POST-boot: the box boots reachable with the data locked, then
+    # `nixnas-unlock` (over SSH) opens the whole set with ONE passphrase. nixnas never
+    # formats. You MOUNT them natively below. (A fully worked example: examples/host.nix.)
+    storage.unlock = {
+      poolmember0 = "/dev/disk/by-id/ata-…-part1";  # a member of your ZFS pool
+      archive0    = "/dev/disk/by-id/ata-…";        # a whole-disk-LUKS archive drive, etc.
     };
-    storage.pools.cold = {
-      name = "cold"; # your COLD (HDD) pool — operator-created; nixnas imports only
-      luksDevices = [ "/dev/disk/by-id/ata-…" ];
-    };
+    storage.zfsPools = [ "fast" "bulk" ];  # optional: import these ZFS pools (skip for non-ZFS)
 
     # Set to your box's CPU micro-architecture for a tuned build; default x86_64-v1 boots anywhere.
     kernel.march = "x86_64-v3";
 
-    # The TUI sets NIXNAS_LUKS_PASSPHRASE_FILE to a transient file it shreds after the build;
-    # needs `nix build --impure`.
-    boot.usb.luksPassphraseFile =
-      let p = builtins.getEnv "NIXNAS_LUKS_PASSPHRASE_FILE";
-      in if p == "" then null else /. + p;
+    # The store's LUKS passphrase is injected by the TUI at image-build time
+    # (`--pre-format-files` into the builder VM) — nothing to set here, nothing in the
+    # Nix store, and a build without it fails closed.
 
     tailscale.enable = true;
 
     # The flake this box self-updates from. Private flakes need pull auth (deploy key / netrc).
     autoUpgrade.flake = "github:you/nas-config#nas";
   };
+
+  # ── Everything below is PLAIN NixOS — nixnas does not reinvent it ──────────────
+  # ZFS datasets self-mount at their `mountpoint` property when nixnas-unlock imports
+  # the pool. Foreign filesystems on unlocked mappers mount natively, hooked to the
+  # unlock target (the mapper doesn't exist at boot):
+  #   fileSystems."/bulk/archive" = { device = "/dev/mapper/archive0"; fsType = "xfs";
+  #     options = [ "noauto" "nofail" "x-systemd.wanted-by=nixnas-storage.target" "noatime" ]; };
+  #
+  # Heavy service state belongs on the pools, gated on the unlock (identity —
+  # machine-id, SSH host keys, tailscale — is already persisted on the stick by
+  # nixnas). See examples/host.nix for the bind-mount + service-gating pattern.
+  #
+  # And your actual workloads are just NixOS too — you bring them:
+  #   services.k3s.enable = true;   # gate it on nixnas-storage.target (examples/host.nix)
+  #   services.samba.enable = true;
+  #   virtualisation.libvirtd.enable = true;
+  #   ...
 
   system.stateVersion = "25.05";
 }

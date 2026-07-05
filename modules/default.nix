@@ -16,16 +16,23 @@
     ./boot/remote-unlock.nix # headless store unlock: initrd-SSH (NIC up in initrd)
     ./boot/rollback.nix      # structural failsafe: kept generations + boot-counting
 
-    ./crypto/tpm2.nix        # TPM2 device access (stage-2 unlock); enrollment is first-boot
-    # ./crypto/{luks,recovery-escrow}.nix   # next: LUKS store + data-pool unlock, recovery escrow
+    ./crypto/tpm2.nix        # TPM2+PIN store unlock (only the stick); first-boot enrollment
+    ./crypto/recovery-escrow.nix   # break-glass recovery keyslot, escrowed to Vaultwarden (hub-side)
 
-    ./storage/zfs-pools.nix    # IMPORT-ONLY pools (never create/format); non-fatal import; stage-2 unlock
-    # ./storage/{smr-disks,shares}.nix   # next: SMR unlock+mount
+    ./storage/connect.nix    # connect your storage: stage-2 LUKS unlock + optional ZFS import
+                             # (thin — mounting itself is native NixOS: fileSystems / boot.zfs)
+    ./store/location.nix     # store.location = usb | hot: the hot-mode MAIN /nix + initrd operator-key unlock
+    ./store/budget.nix       # the 8 GiB-stick guard: fail the build if the closure exceeds store.maxClosureBytes
 
     ./appliance/base.nix          # stable identity (hostName) + Tailscale
+    ./appliance/identity.nix      # machine-id, SSH host keys, tailscale state — persisted on the stick
     ./appliance/ssh.nix           # headless admin sshd (key-only root)
+    ./appliance/auth.nix          # console login: root (+ optional admin user) by the ONE store passphrase
     ./appliance/auto-upgrade.nix  # self-update: stage-only, never self-reboot
+    ./appliance/rescue-maintain.nix # hot mode: the main keeps the stick's RESCUE current (closure + signed UKI)
+    ./appliance/install-hot.nix     # `nixnas-install-hot` on usb systems: install a hot-mode MAIN from the rescue
     ./appliance/optimizations.nix # ⬢ appliance defaults: zram, journald→RAM, no swap, store.preload
+    ./appliance/switch.nix        # `nixnas-switch`: detached (session-immune) activation + honest result report
     # NOTE: k3s / GPU / shares / the Arch LXC / the Office VM / the apps are NOT nixnas —
     # they are plain NixOS the operator declares in their own repo alongside
     # `imports = [ nixnas ]`. See docs/SCOPE.md.

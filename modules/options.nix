@@ -7,32 +7,11 @@
 # SCOPE: nixnas owns boot / crypto / the USB store / kernel-packaging only.
 # k3s, GPU, Samba/NFS, the Arch LXC, the Office VM, the apps are NOT nixnas —
 # they are plain NixOS the operator declares in their own repo. See docs/SCOPE.md.
-{ lib, ... }:
+{ config, lib, ... }:
 let
   inherit (lib) mkOption mkEnableOption types literalExpression;
 
   diskById = types.strMatching "/dev/disk/by-id/.+";
-
-  # A pool nixnas IMPORTS. nixnas NEVER creates, formats, or destroys data pools —
-  # the operator builds them by hand. nixnas only LUKS-unlocks the members and
-  # `zpool import`s by name (topology is discovered on import, never specified here).
-  poolImport = types.submodule {
-    options = {
-      name = mkOption {
-        type = types.str;
-        description = "ZFS pool name to import (e.g. `hot`, `cold`). You create the pool manually; nixnas only imports it — it never creates or formats it.";
-      };
-      luksDevices = mkOption {
-        type = types.listOf diskById;
-        default = [ ];
-        description = ''
-          The LUKS member devices to unlock (by stable `/dev/disk/by-id` path) before
-          importing the pool. nixnas OPENS these with the single passphrase; it never
-          `luksFormat`s or wipes them.
-        '';
-      };
-    };
-  };
 in
 {
   options.nixnas = {
@@ -69,12 +48,76 @@ in
           for deeper history. (Measured Boot, a later increment, caps this at 8.)
         '';
       };
+      consolePrimary = mkOption {
+        type = types.enum [ "video" "serial" ];
+        default = "video";
+        description = ''
+          Which console becomes `/dev/console` — i.e. which one is the LAST `console=`
+          kernel parameter:
+
+            "video" (default): tty0 last → the attached DISPLAY is `/dev/console`.
+              The first-boot LUKS passphrase prompt, systemd's boot status messages,
+              and the emergency shell all appear on the monitor — the right default
+              for a human standing at the machine with a monitor + keyboard and no
+              IPMI. (First boot cannot use initrd-SSH: the TPM-sealed host key does
+              not exist yet, so the very first unlock happens at the machine.)
+
+            "serial": ttyS0 last → the SERIAL port is `/dev/console`. For genuinely
+              headless boxes administered over IPMI-SOL/BMC serial — and for the
+              QEMU CI suite, which observes the VM only through the serial port.
+
+          BOTH consoles always stay on the kernel command line
+          (`console=ttyS0,115200` + `console=tty0`) regardless of this setting, so
+          kernel logs reach both, a getty runs on both, and systemd's password agent
+          prompts for (and accepts) the passphrase on BOTH. This option only decides
+          which one is `/dev/console`: where systemd's boot status stream and the
+          emergency shell land.
+        '';
+      };
       secureBoot = {
         enable = mkEnableOption "UEFI Secure Boot with the operator's OWN keys via lanzaboote (Microsoft keys not enrolled)";
         keysSops = mkOption {
           type = types.nullOr types.path;
           default = null;
           description = "Path (provided by sops, build-machine only) to the Secure Boot `db` signing key. Never on the node.";
+        };
+        opromPolicy = mkOption {
+          type = types.enum [ "tpm-eventlog" "microsoft" "none" ];
+          default = "tpm-eventlog";
+          description = ''
+            How `nixnas-enroll-sb` (the operator-run firmware key enrollment, see
+            modules/boot/secureboot.nix) treats Option ROMs.
+
+            OpROMs are firmware blobs that PCI(e) peripherals carry on board — GPU
+            VBIOS/GOP drivers, NIC PXE ROMs, storage-HBA ROMs — and that the UEFI
+            firmware EXECUTES during POST. Once Secure Boot enforces, the firmware
+            verifies OpROM signatures against the enrolled `db`. Vendors sign them
+            (if at all) with Microsoft's 3rd-party UEFI CA — never with YOUR keys —
+            so enrolling ONLY operator keys on a board with signed OpROMs can brick
+            the boot chain: the firmware refuses its own peripherals' ROMs at POST
+            (dead GPU output at best, no POST at worst).
+
+              "tpm-eventlog" (default): operator keys AND the CHECKSUMS of the
+                OpROMs the firmware actually loaded this boot, as recorded in the
+                TPM event log (`sbctl enroll-keys --tpm-eventlog`). This is the
+                no-Microsoft mandate without bricking the boot chain: no vendor CA
+                enters `db`, but exactly the observed OpROM images stay bootable.
+                Caveat: a peripheral firmware update changes the checksum — re-run
+                `nixnas-enroll-sb` (in firmware Setup Mode) after such updates.
+
+              "microsoft": also enroll Microsoft's vendor certificates
+                (`sbctl enroll-keys --microsoft`) — the pragmatic fallback for
+                boards whose OpROMs demand the Microsoft 3rd-party CA. WEAKENS the
+                evil-maid story: anything Microsoft ever signed (shims, older
+                Windows boot managers) boots on this box again.
+
+              "none": operator keys ONLY, strictest posture. `nixnas-enroll-sb`
+                runs a plain `sbctl enroll-keys`, which itself REFUSES when it
+                detects OpROMs in the TPM event log. On such a board the operator
+                must consciously bypass it by hand (`sbctl enroll-keys
+                --yes-this-might-brick-my-machine`) — nixnas never wraps the brick
+                flag. Safe on OpROM-free boards (typical headless/VM boxes).
+          '';
         };
       };
       remoteUnlock = {
@@ -90,16 +133,29 @@ in
             replace this (set false). ARCHITECTURE §6.
           '';
         };
+        sealHostKey = mkOption {
+          type = types.bool;
+          default = true;
+          description = ''
+            TPM-seal the initrd-SSH host key (to PCR 7) instead of shipping it plaintext on
+            the ESP. On first boot the key is generated and sealed to this box's TPM; every
+            boot the initrd unseals it before sshd — a tampered boot chain (PCR mismatch)
+            can't recover it, so a stolen stick can't impersonate the box's unlock prompt.
+            PCR 7 (Secure Boot state) is stable across kernel/UKI updates (no reseal), but the
+            one-time Secure Boot key ENROLLMENT at provisioning DOES change it — the seal is
+            self-healing and re-seals on the next boot (the initrd host-key fingerprint changes
+            once, expect a single known-hosts warning). Requires `crypto.tpm2.enable`. Set false
+            to fall back to the plaintext `hostKeyPath`.
+          '';
+        };
         hostKeyPath = mkOption {
           type = types.nullOr types.path;
           default = null;
           description = ''
-            Persistent initrd-SSH host key — the box's stable unlock identity across
-            re-images. A Nix path to a BUILD-MACHINE key file (NOT /run/secrets: it is
-            embedded in the initrd, which is assembled before any disk is unlocked). The TUI
-            writes the operator's key and points this at it. Required when
-            `boot.remoteUnlock.enable` is true. The key lands on the plaintext ESP (inside
-            the signed UKI) — hence LAN/tailnet-only.
+            Plaintext initrd-SSH host key (a BUILD-MACHINE Nix path), used only when
+            `sealHostKey = false` (no TPM, or IPMI-SOL boxes). It is embedded in the initrd
+            and lands on the plaintext ESP — hence LAN/tailnet-only. With `sealHostKey = true`
+            (the default) this is ignored; the key is generated + TPM-sealed on first boot.
           '';
         };
       };
@@ -118,24 +174,46 @@ in
         imageSizeGiB = mkOption {
           type = types.ints.positive;
           default = 8;
-          description = "Total image/stick size in GiB. The ESP takes `espSizeMiB`; the f2fs store takes the rest.";
+          description = "Total image/stick size in GiB. The ESP takes `espSizeMiB`; the f2fs store takes the rest. Overridden byte-precisely by `imageSize` when that is set.";
+        };
+        imageSize = mkOption {
+          type = types.nullOr types.str;
+          default = null;
+          example = "8053063680";
+          description = ''
+            BYTE-PRECISE total image size, overriding the whole-GiB `imageSizeGiB` when set. A raw
+            byte count (or any qemu-img size string) handed to disko's `disk.main.imageSize`, so the
+            `.raw` is EXACTLY this many bytes and its f2fs `100%` store fills to the last usable
+            sector. The TUI's "Build & flash a stick" path sets this to the target stick's exact
+            `blockdev --getsize64`, so the image fits the device to the byte (no whole-GiB stranding,
+            no grow-to-fill needed). Null (the default) = size from `imageSizeGiB`.
+          '';
         };
         espSizeMiB = mkOption {
           type = types.ints.positive;
           default = 1024;
           description = "FAT ESP size: lanzaboote-signed systemd-boot + one signed UKI per kept generation (~8 per GiB).";
         };
+        # NOTE: there is deliberately NO first-boot grow option. Growing a flashed image to
+        # fill a bigger stick is a FLASH-TIME job (the TUI's "workbench grow": partition extend
+        # + `cryptsetup open` + offline `resize.f2fs` + close, with the operator's passphrase) —
+        # done where the operator sits, with logs and retries. A first-boot self-modification
+        # was shipped once and REMOVED: `resize.f2fs` cannot resize a mounted filesystem (it
+        # hangs unkillably and wedges /nix), and first boot on a slow stick / headless box is
+        # the worst possible place to discover any of that.
         luksPassphraseFile = mkOption {
-          type = types.nullOr types.path;
+          type = types.nullOr types.str;
           default = null;
           description = ''
-            Build-machine path to the file holding the store's LUKS passphrase, used ONCE to
-            `luksFormat` the store at image-build time (it becomes the recovery keyslot; the
-            TPM2+PIN keyslot is enrolled later on the real hardware). The TUI writes the
-            operator's passphrase to a gitignored file and points this at it, then shreds it
-            after the build. Null = the public demo passphrase `nixnas-demo`. NOTE: whatever
-            this contains is briefly a world-readable store path on the BUILD machine — build
-            on a trusted box. See docs/ARCHITECTURE §6.
+            Path INSIDE the image-builder VM of the file holding the store's LUKS
+            passphrase, used ONCE to `luksFormat` the store at image-build time (it becomes
+            the recovery keyslot; the TPM2+PIN keyslot is enrolled later on the real
+            hardware). Null (the default) means the conventional path
+            `/tmp/nixnas-luks.key`, which the TUI injects into the builder VM with
+            `imageScript --pre-format-files` — the passphrase never touches the Nix store,
+            and a build WITHOUT the injected file FAILS (fail-closed: no silent fallback).
+            The public demo host instead points this at a store-path file holding the
+            published demo passphrase `nixnas-demo` — an explicit, visible opt-in.
           '';
         };
       };
@@ -149,12 +227,16 @@ in
         description = "CachyOS kernel line from the xddxdd/nix-cachyos-kernel flake.";
       };
       march = mkOption {
-        type = types.enum [ "x86_64-v1" "x86_64-v2" "x86_64-v3" "x86_64-v4" "znver3" "native" ];
+        type = types.enum [ "x86_64-v1" "x86_64-v2" "x86_64-v3" "x86_64-v4" "zen4" "znver3" "native" ];
         default = "x86_64-v1";
         description = ''
           Microarchitecture build target. Default `x86_64-v1` boots anywhere (the safe
-          general-distro default). A host built for a known CPU sets `x86_64-v3`/`znver3`/
-          `native` — safe because the image is built locally for that box.
+          general-distro default). For a known CPU pick the highest **cache-available** level so
+          the box pulls a pre-built kernel instead of recompiling: the lantian cache carries
+          `x86_64-v3/-v4` and `zen4` (`x86_64-v2` variants are flagged "no binary cache"
+          upstream). A Zen 3 CPU (Ryzen 5000) is `x86_64-v3`; Zen 4 is `zen4`. `znver3`/`native`
+          are NOT pre-built — selecting them forces a from-source kernel build on the box
+          (avoid; kernel.nix errors early if the combo is absent from the pinned set).
         '';
       };
       lto = mkOption {
@@ -162,14 +244,42 @@ in
         default = "thin";
         description = "Link-time optimisation. `thin` is cheap + measurable; `full` is RAM-heavy for little gain.";
       };
-      cpusched = mkOption {
-        type = types.enum [ "eevdf" "bore" "bmq" "rt" "rt-bore" ];
-        default = "eevdf";
-        description = "CPU scheduler. `eevdf` is the server-correct baseline; `bore` favours desktop interactivity.";
+      # (No cpusched option: the pre-built cachyosKernels variants bake eevdf in; a
+      # scheduler knob here would be a silent no-op. Pick via `variant` if the flake
+      # ever exposes scheduler variants.)
+    };
+
+    ## ── Network: ONE stack — systemd-networkd from initrd through stage 2 ──
+    network = {
+      dhcp = mkOption {
+        type = types.bool;
+        default = true;
+        description = ''
+          DHCP on every PHYSICAL ethernet link in stage 2, via a networkd catch-all
+          (`99-nixnas-ethernet-dhcp` — the same match shape as nixpkgs' translation of
+          `networking.useDHCP`: Type=ether, Kind=!*, so veths/bridges/bond members from
+          k3s/containers are never grabbed). nixnas runs systemd-networkd as the ONE
+          network stack from initrd to stage 2 (see appliance/base.nix): the initrd
+          already uses networkd for the remote-unlock NIC, and the first real deployment
+          (2026-07-04) showed what the stock dhcpcd stage 2 does instead — two DHCP
+          stacks on one interface, stage-2 dhcpcd failing its first start while the
+          initrd lease kept answering. The catch-all is numbered 99-, so any
+          more-specific `.network` the host declares (lower lexical name) wins
+          per-interface; static-IP or bonded hosts just declare theirs. Set false to
+          declare ALL stage-2 networking yourself.
+
+          MULTI-NIC boxes (field-proven the same day): two DHCP'd NICs on ONE LAN is a
+          lease/ARP war — the DHCP server juggles the host across two MACs between
+          boots, and the kernel answers ARP for either port (SSH froze mid-command).
+          Either BOND the ports (`systemd.network.netdevs` Kind=bond; active-backup
+          needs no switch support) or keep the spare port down (a lower-numbered
+          `.network` matching it with `linkConfig.ActivationPolicy = "down"`), or leave
+          it unplugged. Never leave two DHCP'd ports on the same broadcast domain.
+        '';
       };
     };
 
-    ## ── Crypto: single passphrase = TPM2 PIN, recovery escrow ─────────────
+    ## ── Crypto: single passphrase = TPM2 PIN (only the stick binds to the TPM) ──
     crypto = {
       tpm2 = {
         enable = mkEnableOption "bind LUKS unlock to TPM2 + PIN (the single passphrase IS the PIN, required every boot)";
@@ -191,7 +301,11 @@ in
           description = ''
             TPM2 PCRs the unlock policy is bound to. PCR 7 (Secure Boot state) is the
             baseline: it is stable across UKI/generation updates, so a normal update
-            needs no reseal. Signed PCR 11 (the measured UKI) is added as phase-2 hardening.
+            needs no reseal. NOTE: the one-time Secure Boot key ENROLLMENT at provisioning
+            DOES change PCR 7 — after it, re-run `nixnas-enroll-tpm2` (idempotent via
+            `--wipe-slot=tpm2`) to re-bind the store keyslot to the new value; the store
+            still opens via the passphrase keyslot until then. Signed PCR 11 (the measured
+            UKI) is added as phase-2 hardening.
           '';
         };
       };
@@ -199,12 +313,18 @@ in
         vaultwardenUrl = mkOption {
           type = types.nullOr types.str;
           default = null;
-          description = "Vaultwarden base URL the build machine escrows the LUKS recovery key to. Private literal — set in the overlay.";
+          example = "https://vault.example.com";
+          description = ''
+            Vaultwarden/Bitwarden base URL to escrow a SEPARATE high-entropy recovery key to
+            at provision time. This key is a distinct LUKS keyslot (break-glass) — independent
+            of the daily TPM2 PIN and of any specific box's TPM (an AMD fTPM is wiped by a
+            BIOS/NVRAM clear). Null = no escrow (the passphrase keyslot is then the only recovery).
+          '';
         };
         credsSops = mkOption {
           type = types.nullOr types.path;
           default = null;
-          description = "Path (sops, build-machine) to the Vaultwarden API client id/secret used for escrow.";
+          description = "Build-machine sops path to the Vaultwarden API client id/secret used for the escrow upload.";
         };
       };
     };
@@ -223,42 +343,195 @@ in
       };
     };
 
-    ## ── Storage: IMPORT-ONLY. nixnas never creates/formats/destroys data pools ──
-    ## You build the pools by hand; nixnas only imports + unlocks them. The only
-    ## device nixnas ever partitions/formats is the USB boot stick.
+    ## ── Storage: connect your existing storage. THIN by design ──────────────
+    ## nixnas does NOT reinvent mounting — that is native NixOS (`fileSystems`,
+    ## `boot.zfs`, `boot.initrd.luks.devices`). It adds only the one fiddly bit:
+    ## unlocking your LUKS members with the SINGLE shared secret, non-fatally. It
+    ## NEVER creates, formats, or destroys your storage; the only device it ever
+    ## partitions is the USB boot stick.
     storage = {
-      pools = {
-        hot = mkOption {
-          type = poolImport;
-          description = "The HOT pool (SSD) to import. Operator-created; nixnas imports + LUKS-unlocks it, never creates or formats it.";
-        };
-        cold = mkOption {
-          type = poolImport;
-          description = "The COLD pool (HDD) to import. Operator-created; nixnas imports + LUKS-unlocks it, never creates or formats it.";
-        };
-      };
-      smrDisks = mkOption {
+      unlock = mkOption {
         type = types.attrsOf diskById;
         default = { };
         example = literalExpression ''{ archive0 = "/dev/disk/by-id/ata-…"; }'';
         description = ''
-          Standalone whole-disk-LUKS SMR archive disks to unlock + mount, keyed by
-          label → `/dev/disk/by-id` path. nixnas unlocks and mounts the EXISTING
-          filesystem; it never formats them.
+          LUKS data members to unlock POST-boot, as `name → /dev/disk/by-id/…`. Each opens
+          as `/dev/mapper/<name>` (a STABLE mapper name you then reference in
+          `fileSystems`). Members are `noauto`: the OS boots fully with no data secret, and
+          the operator runs `nixnas-unlock` (over SSH/Tailscale), which raises
+          `nixnas-storage.target` — members open SERIALLY with ONE passphrase (systemd's
+          kernel-keyring cache covers the rest), NON-fatally (a missing disk never fails
+          the set). Data members are passphrase-only by design: never TPM-bound, never
+          keyfile-persisted — a seized disk yields nothing, and a disk pulled into another
+          machine opens with the passphrase alone. Storage-agnostic: LUKS-under-ZFS /
+          btrfs / xfs are all the same here. nixnas only OPENS these; you MOUNT the result
+          with native NixOS `fileSystems` (add `"noauto"
+          "x-systemd.wanted-by=nixnas-storage.target"` to their options) and gate
+          dependent services on `nixnas-storage.target`. No `luksFormat`, ever.
+        '';
+      };
+      zfsPools = mkOption {
+        type = types.listOf types.str;
+        default = [ ];
+        example = literalExpression ''[ "hot" "cold" ]'';
+        description = ''
+          Optional convenience: ZFS pool names to import as part of the post-boot unlock.
+          Each pool gets a `nixnas-import-<pool>` service (ordered after the LUKS unlocks,
+          scanning `/dev/mapper`) pulled in by `nixnas-storage.target`; datasets self-mount
+          at their `mountpoint` properties. Also enables ZFS support in the image
+          (`boot.supportedFilesystems.zfs`). Non-ZFS storage needs nothing here — mount it
+          with plain `fileSystems` hooked to the same target.
         '';
       };
     };
 
-    ## ── Store behaviour on the slow stick ─────────────────────────────────
+    ## ── Store location: OS /nix on the stick (usb) or on the operator's hot storage (hot) ──
     store = {
+      location = mkOption {
+        type = types.enum [ "usb" "hot" ];
+        default = "usb";
+        description = ''
+          Where the OS's `/nix` store lives (see docs/HOT-MODE.md):
+            "usb" (default): the whole OS store is on the USB stick (LUKS2+f2fs). Small
+              appliances, max resilience — the OS boots from the stick even with the data
+              pool down. The stick is the size ceiling.
+            "hot": the MAIN system's `/nix` lives on the operator's own encrypted storage
+              (`store.hot.*`, e.g. a ZFS dataset on an SSD pool — unlimited, install anything
+              system-wide). The stick holds only the ESP + a self-contained RESCUE system
+              (`rescue.*`). The operator ENTERS THEIR KEY in the initrd to unlock it (never
+              auto/TPM). Hub-class boxes. NOT a composed store — two independent systems.
+        '';
+      };
+      hot = {
+        device = mkOption {
+          type = types.nullOr types.str;
+          default = null;
+          example = "tank/nixnas/nix";
+          description = ''
+            `hot` mode: the `fileSystems."/nix".device` for the MAIN system — the store that
+            holds the full OS closure. A ZFS dataset name (with `fsType = "zfs"`), or a
+            `/dev/mapper/<name>` for LUKS+ext4/btrfs/f2fs. Mounted by the initrd (neededForBoot)
+            after `store.hot.unlock` opens the encryption.
+          '';
+        };
+        fsType = mkOption {
+          type = types.str;
+          default = "zfs";
+          example = "ext4";
+          description = "Filesystem of `store.hot.device` (zfs/ext4/btrfs/f2fs/…). `zfs` pulls ZFS into the initrd; others don't.";
+        };
+        unlock = mkOption {
+          type = types.attrsOf (types.strMatching "/dev/disk/by-[a-z]+/.+");
+          default = { };
+          example = literalExpression ''{ tank0 = "/dev/disk/by-id/ata-…"; }'';
+          description = ''
+            The LUKS members the INITRD must open (with the OPERATOR'S key — never TPM auto) to
+            reach the hot store, as `name → /dev/disk/by-id/…` (opens at `/dev/mapper/<name>`).
+            The operator enters the passphrase over initrd-SSH / console; the box blocks here
+            until they do (data stays sealed). Same shape as `storage.unlock`, but in stage-1.
+          '';
+        };
+        zpool = mkOption {
+          type = types.nullOr types.str;
+          default = null;
+          example = "tank";
+          description = "For `fsType = \"zfs\"`: the pool the initrd imports (via /dev/mapper) before mounting `store.hot.device`.";
+        };
+      };
       preload = mkOption {
         type = types.bool;
-        default = true;
+        default = config.nixnas.store.location == "usb";
+        defaultText = literalExpression ''store.location == "usb"'';
         description = ''
           Warm the booted generation's closure into the (compress-)cache after boot, so
           runtime reads come from RAM and the slow stick is untouched — "copytoram done
-          right" (compressed in RAM, self-update intact). Default on; turn off on very
-          RAM-constrained boxes. See docs/OPTIMIZATIONS.md §5.
+          right" (compressed in RAM, self-update intact). Defaults ON in `usb` mode; OFF in
+          `hot` mode, where /nix is already on the fast pool so warming it into RAM only
+          wastes memory. Turn off on very RAM-constrained boxes. See docs/OPTIMIZATIONS.md §5.
+        '';
+      };
+      maxClosureBytes = mkOption {
+        type = types.nullOr types.ints.positive;
+        default = null;
+        example = literalExpression "5 * 1024 * 1024 * 1024"; # ~5 GiB uncompressed
+        description = ''
+          Build-time BUDGET for the host's toplevel closure, in uncompressed bytes. When set,
+          `system.build.storeClosureBudget` FAILS the build if the closure exceeds it — wire
+          that attribute into your flake `checks` so CI (and every rebuild) enforces it.
+
+          Why ONE number bounds everything: the on-stick f2fs store holds this closure per
+          kept generation (compressed ~2.3× by zstd), and `store.preload` warms it into RAM.
+          So a single budget caps BOTH the USB fit (`usb.imageSizeGiB` minus the ESP, across
+          `boot.keepGenerations`) AND the preload RAM. A lean base+k3s+container-runtime host
+          is ~4 GiB uncompressed (~1.8 GiB compressed / ~1.8 GiB RAM); heavy things — dev
+          toolchains, agents, container images, data — belong in build pods / containers on
+          your pool, NEVER the host OS. The budget makes "it stays lean" structural: an
+          accidental fat package fails the build instead of silently overflowing the stick.
+        '';
+      };
+      persistLogs = mkOption {
+        type = types.bool;
+        default = false;
+        description = ''
+          Persist the journal to the USB stick instead of RAM. DEFAULT OFF — normally logs
+          are volatile (RAM) so the stick takes ~no writes. Turn this on only TEMPORARILY, to
+          debug a problem whose evidence must survive a reboot/crash (e.g. an unlock or boot
+          failure, where the data pools aren't up yet). It writes the stick, so turn it back
+          off when done.
+        '';
+      };
+    };
+
+    ## ── Rescue system (hot mode only): the self-contained system on the stick ──
+    rescue = {
+      enable = mkOption {
+        type = types.bool;
+        default = config.nixnas.store.location == "hot";
+        description = ''
+          Whether the MAIN (hot) system maintains a RESCUE system on the stick (builds it,
+          copies its closure to the stick store, and keeps its signed UKI on the ESP current
+          — see modules/appliance/rescue-maintain.nix). Defaults on in `hot` mode; there is no
+          rescue in `usb` mode (the whole OS already lives on the stick).
+        '';
+      };
+      flakeAttr = mkOption {
+        type = types.nullOr types.str;
+        default = null;
+        example = "nixnas-rescue";
+        description = ''
+          SELF-UPGRADING boxes: the `nixosConfigurations.<attr>` name of the RESCUE system — a
+          SECOND, minimal `usb`-mode nixnas (sharing this host's appliance identity: kernel/pin,
+          admin keys, Secure Boot keys). The MAIN system's maintainer builds it from the SAME
+          flake ref as `autoUpgrade.flake` (i.e. the LATEST pulled revision, so it never goes
+          stale after a main update) and from the same nixpkgs pin (load-bearing — the rescue's
+          ZFS/kernel must always import the live pool). Set exactly ONE of `flakeAttr` (needs
+          `autoUpgrade.flake`) or `toplevel`.
+        '';
+      };
+      toplevel = mkOption {
+        type = types.nullOr types.package;
+        default = null;
+        example = literalExpression "self.nixosConfigurations.nixnas-rescue.config.system.build.toplevel";
+        description = ''
+          HUB-BUILT boxes (autoUpgrade off; closures pushed by deploy-rs or similar): the RESCUE
+          system's toplevel, passed as a derivation from the SAME flake evaluation as the main.
+          The maintainer script references it, so the rescue closure rides along with every main
+          deploy (into the hot store — no stick/budget cost) and can never go stale or skew pins.
+          No on-box flake pulls needed. Set exactly ONE of `flakeAttr` or `toplevel`.
+        '';
+      };
+      extraPackages = mkOption {
+        type = types.listOf types.package;
+        default = [ ];
+        example = literalExpression "[ pkgs.claude-code pkgs.git ]";
+        description = ''
+          Extra packages for a STICK-RESIDENT system — set this ON the `hot`-mode RESCUE host
+          (which is a small usb-mode nixnas) to carry the operator's own tools, e.g. an AI CLI
+          you want available EXACTLY when you are debugging a broken pool. The rescue always
+          has the repair essentials (zfs, cryptsetup, tpm2, sshd, a shell); these ride the
+          stick's f2fs store, update when the rescue is rebuilt, and count against the stick
+          budget. Consumed in `usb` mode (appliance/base.nix); a hot-mode MAIN ignores it
+          (its own config lists packages normally, on the unlimited hot store).
         '';
       };
     };
@@ -271,8 +544,29 @@ in
         example = literalExpression ''[ "ssh-ed25519 AAAA… you@host" ]'';
         description = ''
           SSH public keys that may log in as root — for BOTH the running system (headless
-          admin once booted) and the initrd (remote store unlock). The box is headless and
-          key-only: password login is off, so at least one key is required for any access.
+          admin once booted) and the initrd (remote store unlock). SSH is key-only:
+          password login over SSH is off, so at least one key is required for remote
+          access. (CONSOLE login is separate: root — and `auth.adminUser`, if set — log
+          in at the console with the ONE store passphrase; see modules/appliance/auth.nix.)
+        '';
+      };
+    };
+
+    ## ── Product auth: console login with the ONE store passphrase ─────────
+    auth = {
+      adminUser = mkOption {
+        type = types.nullOr types.str;
+        default = null;
+        example = "julian";
+        description = ''
+          Optional NORMAL admin user (wheel, default sudo-with-password). Its console
+          password is the SAME single secret as root's: the store passphrase, via the
+          runtime hash file the TUI injects at build time
+          (`/nix/nixnas/auth/passphrase.hash` — on the encrypted store, never in the Nix
+          store). Its SSH login uses `admin.authorizedKeys` (key-only, like root). Null
+          (the default) = no extra user; root is the only account. See
+          modules/appliance/auth.nix for the full access model and its fail-closed
+          behaviour when the hash file is absent.
         '';
       };
     };

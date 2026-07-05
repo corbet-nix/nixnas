@@ -3,17 +3,26 @@
 # Every value is an RFC-5737 (203.0.113.0/24) / RFC-2606 (.invalid) / DEMO-*
 # placeholder. This host ships in the PUBLIC repo; the real machine lives in a
 # separate, private overlay (see ../../templates/host).
-{ lib, ... }:
+{ lib, pkgs, ... }:
 {
   nixnas = {
     enable = true;
     hostName = "demo";
 
+    # DEMO ONLY — an explicit, visible opt-in to the PUBLIC demo passphrase
+    # ("nixnas-demo"), so the sandbox image build works with zero secrets. A real
+    # host leaves this at null: the TUI then injects the operator's passphrase into
+    # the builder VM and a build without it fails (fail-closed).
+    boot.usb.luksPassphraseFile = toString (pkgs.writeText "nixnas-demo-luks" "nixnas-demo");
+
     # Throwaway DEMO key (test/ssh/demo_key) — for the test VM only. A real host lists the
     # operator's own keys here; they authorise BOTH the initrd remote-unlock and admin sshd.
     admin.authorizedKeys = [ (lib.fileContents ../../test/ssh/demo_key.pub) ];
-    # Throwaway DEMO initrd-SSH host key — test VM only (a real host's key is TUI-written).
-    boot.remoteUnlock.hostKeyPath = ../../test/ssh/demo_initrd_host_ed25519_key;
+    # sealHostKey = true (default) + crypto.tpm2.enable = true → the initrd-SSH host key is
+    # generated and TPM2-sealed on first boot; no plaintext key needed here. A real host gets
+    # the same behaviour automatically. The bootstrap caveat (the FIRST unlock happens at the
+    # machine — monitor with the "video" console default, or serial/IPMI-SOL) is documented
+    # in modules/boot/remote-unlock.nix.
 
     # Reference-box kernel tuning (a generic adopter would leave march at the x86_64-v1
     # default; we build for a known x86-64-v3 CPU). variant=latest, lto=thin, eevdf are defaults.
@@ -21,21 +30,33 @@
 
     boot.secureBoot.enable = true;
     crypto.tpm2.enable = true;
-    crypto.recovery.vaultwardenUrl = "https://vault.demo.invalid";
 
-    storage.pools.hot = {
-      name = "demohot";
-      luksDevices = [ "/dev/disk/by-id/DEMO-ssd-0" "/dev/disk/by-id/DEMO-ssd-1" ];
+    # CI/QEMU: the test suites observe (and drive) the VM ONLY through the serial
+    # port, so ttyS0 must stay /dev/console here — systemd status lines, the
+    # verify-* marker blocks, and the emergency shell must land in the captured
+    # serial log. Every test nixosConfiguration (demo-hot, demo-hot-zfs,
+    # demo-upgrade-soak, matrix-*) layers on top of this host, so this single pin
+    # covers the whole CI board. A REAL host keeps the "video" default: first boot
+    # asks for the store passphrase on the attached monitor.
+    boot.consolePrimary = "serial";
+
+    # The 8 GiB-stick guard (see modules/store/budget.nix): fail the build if the host
+    # closure exceeds this. The demo is a minimal appliance (no k3s/docker); 4 GiB is a
+    # generous bound that demonstrates the mechanism. A real host sets its own ceiling —
+    # a lean base+k3s+runtime hub targets ~5 GiB (≈2 GiB compressed on the stick and in
+    # the preload RAM). `system.build.storeClosureBudget` is wired into checks in flake.nix.
+    store.maxClosureBytes = 4 * 1024 * 1024 * 1024;
+
+    # Your LUKS members as name → device; each opens at /dev/mapper/<name> (non-fatal, so
+    # these non-existent DEMO devices don't block the test boot). An SMR/XFS archive drive
+    # is just another entry — no special handling. You mount the results with native
+    # `fileSystems` and persist state with `environment.persistence` (see examples/host.nix).
+    storage.unlock = {
+      demossd0 = "/dev/disk/by-id/DEMO-ssd-0";
+      demohdd0 = "/dev/disk/by-id/DEMO-hdd-0";
+      demoarchv = "/dev/disk/by-id/DEMO-smr-0";
     };
-    storage.pools.cold = {
-      name = "democold";
-      luksDevices = [
-        "/dev/disk/by-id/DEMO-hdd-0"
-        "/dev/disk/by-id/DEMO-hdd-1"
-        "/dev/disk/by-id/DEMO-hdd-2"
-      ];
-    };
-    storage.smrDisks.archive0 = "/dev/disk/by-id/DEMO-smr-0";
+    storage.zfsPools = [ "demohot" "democold" ];
 
     tailscale.enable = true;
 
@@ -44,9 +65,15 @@
     autoUpgrade.flake = "github:DEMO/nas-config#demo";
   };
 
-  # INCREMENT 1: let the demo image be logged into in the test VM (placeholder only;
-  # a real host authenticates via SSH keys / the unlock chain, not a root password).
-  users.users.root.initialPassword = "nixnas";
+  # Console login for the test VM, via the product auth model (modules/appliance/auth.nix):
+  # root's password is the PUBLIC demo passphrase "nixnas", as a store-path yescrypt hash —
+  # the same explicit, visible opt-in as the demo LUKS passphrase above (this overrides the
+  # module's mkDefault runtime path). A real host keeps the runtime file instead: the TUI
+  # injects the hash of the operator's store passphrase at build time, never the Nix store.
+  users.users.root.hashedPasswordFile = toString (
+    pkgs.writeText "nixnas-demo-root-hash"
+      "$y$j9T$8NCrqqcsinELEJMoMypD/1$6ZP7.dytN5dIPPXqX16PU4DmnhSfodZjJuIdWCgtKl8\n"
+  );
 
   # ZFS (the operator's data pools) requires a stable host id; a real host sets its own.
   networking.hostId = "deadbeef";
