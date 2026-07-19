@@ -100,8 +100,8 @@ appliance tuning is in **[`OPTIMIZATIONS.md`](OPTIMIZATIONS.md)**. Data lives on
   a tmpfs copy). Cap `nix.settings.max-jobs/cores`; `TMPDIR` on the persistent store.
   - **Why build on the box (not receive a closure):** nixnas targets machines *strong enough to
     build themselves* — and more than that, a nixnas box is **the nexus**: the capable hub that
-    may in turn build + push closures to weaker *dependent* systems (an e2-micro, an alwaysdata
-    box) that must never do real work. So the model is inverted from the fleet's tiny nodes:
+    may in turn build + push closures to weaker *dependent* systems (a tiny free-tier VM, a
+    shared-hosting box) that must never do real work. So the model is inverted from a fleet's tiny nodes:
     nixnas is the builder, not the built-for. (Contrast the [build on hub, never on node] rule for
     the brittle fleet — nixnas *is* a hub.) No receive-closure / image-swap path for nixnas itself.
 - **`lanzaboote`** signs the new generation's UKI on the box; the SB `db` key lives in
@@ -308,14 +308,14 @@ autoUpgrade-to-LUKS — replaced by tmpfs-root + persistent store, §3.)*
   | Layer | What | Where |
   |---|---|---|
   | OS image | the **nix store** (kernel, k3s/containerd binaries, systemd, rendered config) | **USB stick** (read into RAM; impermanence) |
-  | Runtime state | **container images**, the kine DB, app PVCs, persistent logs | **your fast pool** (SSD — any name, e.g. `/tank`) |
+  | Runtime state | **container images**, the kine DB, app PVCs, persistent logs | **your fast pool** (SSD — any name, e.g. `/hot`) |
   | Bulk | media, backups | **your bulk pool** (HDD — any name, e.g. `/bulk`) |
   | Workloads | the k8s/Argo manifests (what runs) | **Git** (pulled at runtime) |
   The nix store holds *programs*, never *container images* — containerd keeps those in its own
   store (a ZFS snapshotter dataset on your fast pool). So the stick stays ~3–4 GiB no matter how many
   apps run.
 - **Mounting is native; nixnas doesn't reinvent it.** You mount your storage with plain
-  `fileSystems` at `/tank`, `/bulk`, or any nested path (an XFS drive *under* a ZFS tree, …),
+  `fileSystems` at `/hot`, `/bulk`, or any nested path (an XFS drive *under* a ZFS tree, …),
   hooked to `nixnas-storage.target` (`"noauto" "x-systemd.wanted-by=nixnas-storage.target"` —
   the mappers don't exist until `nixnas-unlock`). nixnas adds only `storage.unlock` (open your
   LUKS members post-boot with one passphrase, non-fatally, at a stable `/dev/mapper/<name>`)
