@@ -253,11 +253,63 @@ echo ""
 echo "── matrix-persist-nested (StateDirectory nested under a bind-mounted ancestor) ──"
 # The load-bearing proof: this variant declares StateDirectory two path components below a
 # fileSystems bind mount, never as its own exact key. Before the ancestor-walk fix, this ate
-# an assertion failure (nix eval below would come back empty) exactly like the real
-# 2026-07-24 corbet-server acme incident (acme-setup/acme-corbet.ch/acme-order-renew-corbet.ch,
-# all nested under fileSystems."/var/lib/acme"). check_drv succeeding here is the regression
-# guard: persist-enforce.nix must keep recognizing this shape as persisted.
+# an assertion failure (nix eval below would come back empty) exactly like the real-world
+# regression this guards against: a set of ACME service units (acme-setup plus a per-domain
+# order/renew unit pair) all nested under fileSystems."/var/lib/acme", none of which matched an
+# exact StateDirectory key. check_drv succeeding here is the regression guard:
+# persist-enforce.nix must keep recognizing this shape as persisted.
 check_drv "persist-nested" "matrix-persist-nested"
+
+# ──────────────────────────────────────────────────────────────────────────────────────
+# INVARIANT: nixram owns the memory subsystem; zswap is off under mode = "zram"
+# ──────────────────────────────────────────────────────────────────────────────────────
+echo ""
+echo "── nixram ownership + zswap invariant (appliance/optimizations.nix) ──"
+# The CachyOS kernel nixnas ships is built with CONFIG_ZSWAP_DEFAULT_ON=y, so zswap is
+# armed before userspace exists -- nothing in any config file to grep for. Combined with
+# the appliance default of zram-as-the-only-swap, zswap's writeback target becomes RAM
+# itself: it compresses already-compressed pages into the resource it is caching, and with
+# swapDevices = [ ] it has nowhere to evict to at all. Found live on a 125 GiB deployment
+# (enabled=Y, stored_pages climbing, written_back_pages pinned at 0).
+#
+# Both directions matter. The parameter must appear by default, AND it must disappear on
+# its own for a host that gives itself a real swap partition -- the gate is written against
+# swapDevices precisely so that host needs no override to remember.
+v=$(nix_eval "nixosConfigurations.demo.config.boot.kernelParams" --json)
+check_contains "zswap: disabled by default (swapDevices = [ ])" "$v" '"zswap.enabled=0"'
+
+# Also proves the parameter MERGES with a host's own boot.kernelParams rather than
+# replacing them (it is a list; a lib.mkDefault here would have been silently dropped by
+# any host defining kernelParams at normal priority).
+check_contains "zswap: host kernelParams still present alongside it" "$v" '"root=fstab"'
+
+# The negative half, via extendModules so it is provably the SAME config with one
+# option changed -- not a separate hand-built variant that could drift. An operator
+# who genuinely wants zswap declares it, and must give the host a durable swap device
+# for it to cache in front of (nixram asserts that pairing itself).
+v=$(nix eval --impure --json --expr "
+((builtins.getFlake \"$(pwd)\").nixosConfigurations.demo.extendModules {
+  modules = [ {
+    nixram.mode = \"zswap\";
+    swapDevices = [ { device = \"/dev/disk/by-label/swap\"; } ];
+  } ];
+}).config.boot.kernelParams" 2>/dev/null)
+if [ -n "$v" ] && ! printf '%s' "$v" | grep -q '"zswap.enabled=0"'; then
+  ok "zswap: not disabled when the operator explicitly selects mode = zswap"
+else
+  fail "zswap: still force-disabled under mode = zswap (got: ${v:-<eval failed>})"
+fi
+check_contains "zswap: mode = zswap arms it instead" "$v" '"zswap.enabled=1"'
+
+# nixnas itself must declare NO memory values -- the whole point of the migration.
+# zramSwap is nixpkgs' own module and renders the same zram-generator.conf nixram
+# does, so a leftover declaration here is not cosmetic: it is a hard eval conflict
+# waiting for the next person who sets a level.
+if grep -rqE '^\s*(zramSwap|boot\.kernel\.sysctl|systemd\.oomd)' modules/; then
+  fail "nixnas still declares memory-subsystem values (grep modules/ for zramSwap/sysctl/oomd)"
+else
+  ok "nixnas declares no memory-subsystem values of its own"
+fi
 
 # ──────────────────────────────────────────────────────────────────────────────────────
 echo ""
@@ -266,7 +318,8 @@ total=$(( PASS + FAIL ))
 if [ "$FAIL" = 0 ]; then
   echo "PASS — all ${total} matrix eval checks passed."
   echo "       Seven nixnas operator-persona variants evaluate without error and carry"
-  echo "       the expected option values. (No builds, no QEMU — eval-correctness only.)"
+  echo "       the expected option values, plus the zswap/swapDevices invariant in both"
+  echo "       directions. (No builds, no QEMU — eval-correctness only.)"
   exit 0
 fi
 echo "FAIL — ${FAIL} of ${total} checks failed (PASS: ${PASS})."

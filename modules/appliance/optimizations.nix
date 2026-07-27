@@ -39,12 +39,43 @@ in
     documentation.nixos.enable = lib.mkDefault false;
     systemd.services.systemd-networkd-wait-online.enable = lib.mkDefault false;  # no boot stall on link-up
 
-    # ── Compressed RAM: no disk swap, zram at 20 % (the RAM-compression lever) ──
+    # ── No disk swap. The memory subsystem itself belongs to nixram ──────────
+    # `swapDevices` stays here because "this appliance has no disk swap" is a
+    # STORAGE-LAYOUT decision -- the stick is precious and /nix is the only
+    # persistent filesystem -- which is squarely nixnas's domain.
+    #
+    # Everything DOWNSTREAM of that decision is not: which compression medium,
+    # how it is sized, the vm.* sysctls that tune reclaim against it, the oomd
+    # thresholds that fire when it is exhausted. nixnas used to own a slice of
+    # that (zramSwap at 20%, zstd) and, more damagingly, to own NONE of the rest
+    # -- which is how the kernel's own CONFIG_ZSWAP_DEFAULT_ON=y left zswap
+    # silently armed in front of a zram-only swap on a live 125 GiB deployment,
+    # with nothing in any config file to point at. A subsystem split across two
+    # owners has gaps exactly where neither is looking. nixram owns all of it
+    # now; nixnas declares no memory values at all.
     swapDevices = lib.mkDefault [ ];
-    zramSwap = {
+
+    nixram = {
       enable = lib.mkDefault true;
-      algorithm = "zstd";
-      memoryPercent = lib.mkDefault 20;
+
+      # zram, not zswap -- forced by `swapDevices` above, not a preference.
+      # zswap is a cache in FRONT of a durable swap device; with none, it has
+      # nowhere to evict to and merely compresses into the same RAM it caches.
+      # nixram's `zram` mode also actively DISABLES zswap (zswap.enabled=0 plus
+      # a switch-time runtime write), which is what closes the kernel-default
+      # hole described above.
+      mode = lib.mkDefault "zram";
+
+      # `level` is deliberately NOT defaulted, and cannot be: nix evaluation
+      # cannot read the target machine's /proc/meminfo, and nixram refuses to
+      # guess rather than silently tune a 128 GiB box as if it were 4 GiB.
+      # Every nixnas host must declare it once:
+      #
+      #     nix run github:julian-corbet/nixram-corbet-ch#detect-level
+      #     nixram.level = "...";   # paste the printed line
+      #
+      # An operator who skips it gets nixram's own assertion, naming that
+      # command -- a build failure, never a silently-wrong tuning.
     };
 
     # ── store.preload: warm the booted closure into the (compress-)cache, so runtime
