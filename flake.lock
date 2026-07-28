@@ -288,6 +288,26 @@
         "type": "github"
       }
     },
+    "nixboot": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1785274880,
+        "narHash": "sha256-YothfQ0eNQO0jpPzCNIX3dhLq8YPsRqcFXYCXME51io=",
+        "owner": "julian-corbet",
+        "repo": "nixboot-corbet-ch",
+        "rev": "85a0bf61273ac42a9c0a74ee632f86a1369f62d0",
+        "type": "github"
+      },
+      "original": {
+        "owner": "julian-corbet",
+        "repo": "nixboot-corbet-ch",
+        "type": "github"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1768564909,
@@ -447,6 +467,7 @@
         "impermanence": "impermanence",
         "lanzaboote": "lanzaboote",
         "nix-cachyos-kernel": "nix-cachyos-kernel",
+        "nixboot": "nixboot",
         "nixpkgs": "nixpkgs_3",
         "nixpkgs-stable": "nixpkgs-stable",
         "nixram": "nixram"
