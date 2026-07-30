@@ -28,7 +28,7 @@
 #     away from. Retiring this branch too would mean nixboot growing a runtime-toplevel
 #     mechanism, which is out of scope for this migration — nixboot is consumed here as-is, not
 #     extended. This is a stated, load-bearing boundary, not an oversight: every host actually
-#     running in production today is hub-built (rescue.toplevel), per the fleet's own
+#     running in production today is hub-built (rescue.toplevel), per the operator's own
 #     build-on-hub doctrine (self-upgrading boxes do local `nix build`, which the doctrine
 #     exists to avoid) — so this branch exists for the option's own documented persona, not for
 #     a host this migration needs to prove itself against.
@@ -40,7 +40,7 @@
 # whose `init=` path points at a closure NOT YET copied onto the stick — the ESP would then carry
 # a rescue entry that fails to switch-root the moment it is ever booted. So this module does NOT
 # rely on nixboot's own timer/service for the `rescue` entry at all (nixboot.enable stays off
-# fleet-wide for nixnas hosts — see the flake.nix comment on why); it consumes only the two
+# across every nixnas host — see the flake.nix comment on why); it consumes only the two
 # building blocks nixboot exposes UNCONDITIONALLY regardless of `nixboot.enable`
 # (`nixboot.extraEntries.*` as plain option data, and the derivation
 # `system.build.extraEntryMaintainers.rescue`), and calls that derivation itself, from inside
@@ -100,13 +100,24 @@
 # a fallback and its CURRENT stick UKI keeps booting meanwhile. It is idempotent (no-ops when the
 # installed toplevel marker already matches). UNCHANGED by this migration — see the assertions
 # below, which now also PROVE it structurally (never wantedBy a boot/switch target).
+# `nixfsCatalogue` is a plain closure argument, applied by modules/default.nix at import time
+# (never `_module.args` — a module-argument name is a GLOBAL namespace shared with anything else
+# composed alongside this one; nixvault's own, separately-pinned nixfs closed over the exact same
+# argument name, which collided the one time a consumer composed both flakes together. Partial
+# application means this file's own `nixfsCatalogue` is baked in before the module system ever
+# sees this as a module — it never enters `_module.args`, so there is nothing left to collide over.
+{ nixfsCatalogue }:
 { config, lib, pkgs, ... }:
 let
   cfg = config.nixnas;
   active = cfg.enable && cfg.store.location == "hot" && cfg.rescue.enable;
 
   pkiDb = "${config.boot.lanzaboote.pkiBundle}/keys/db";
-  f2fsOpts = lib.concatStringsSep "," (import ../lib/f2fs-store-mount-opts.nix);
+  # THE SAME f2fs compression recipe disk.nix formats the stick store with -- owned by nixfs
+  # (the filesystem domain), reached as plain data via `nixfsCatalogue` (a partially-applied
+  # argument, see the header above), never a second, independently-vendored copy. See nixfs's
+  # lib/catalogue.nix (filesystems.f2fs.compression) for the per-flag rationale.
+  f2fsOpts = lib.concatStringsSep "," nixfsCatalogue.filesystems.f2fs.compression.mountOptions;
   sdCryptsetup = "${pkgs.systemd}/lib/systemd/systemd-cryptsetup";
   releaseCblocks = import ../lib/f2fs-release-cblocks.nix { inherit pkgs; };
 
@@ -206,8 +217,9 @@ let
           || { echo "rescue-maintain: TPM2 attach failed — the rescue store has no usable TPM2 token. Enroll it (nixnas-enroll-tpm2, or systemd-cryptenroll --tpm2-device=auto on the store partition)." >&2; exit 1; }
       fi
       mkdir -p "$mnt/nix"
-      # The SHARED f2fs options (modules/lib/f2fs-store-mount-opts.nix): a bare mount would
-      # write the new closure UNCOMPRESSED and blow the stick budget.
+      # The SHARED f2fs options (nixfs's lib/catalogue.nix, filesystems.f2fs.compression --
+      # see this file's own `f2fsOpts` binding above): a bare mount would write the new
+      # closure UNCOMPRESSED and blow the stick budget.
       mount -o ${lib.escapeShellArg f2fsOpts} /dev/mapper/nixnas-rescue-store "$mnt/nix"
       # ── make room BEFORE the copy (reordered 2026-07-12) ───────────────────────
       # The old order (copy → rotate roots → GC) needed old-current + old-prev + the
