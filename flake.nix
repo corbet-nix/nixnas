@@ -29,53 +29,62 @@
 
     # nixram — the memory subsystem, and the SOLE owner of it. zram / zswap /
     # vm.* sysctls / systemd-oomd all derive from one declared RAM level
-    # (`nixram.level`). nixnas used to hand-declare a slice of this
-    # (zramSwap at 20%, and nothing at all about zswap, which is how a CachyOS
-    # kernel's CONFIG_ZSWAP_DEFAULT_ON=y ended up silently armed in front of a
-    # zram-only swap on a real 125 GiB deployment). Splitting one subsystem
-    # across two owners is what produced that; nixnas now composes nixram and
-    # declares no memory values of its own. Same mechanism-lives-in-its-own-flake
-    # split nixnas already uses for the kernel and the boot chain.
+    # (`nixram.level`). Splitting this ownership is what let a CachyOS kernel's
+    # CONFIG_ZSWAP_DEFAULT_ON=y end up silently armed in front of a zram-only
+    # swap on a real 125 GiB deployment when nixnas still hand-declared its own
+    # zramSwap slice with no opinion on zswap at all -- nixnas now composes
+    # nixram and declares no memory values of its own. Same
+    # mechanism-lives-in-its-own-flake split nixnas already uses for the
+    # kernel and the boot chain.
     nixram = {
       url = "github:julian-corbet/nixram-corbet-ch";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # nixboot — the boot domain (firmware handoff through switch-root), and the SOLE owner of
-    # `nixboot.extraEntries`: the ukify+sbsign+place+rotate pipeline that used to live inline in
-    # modules/appliance/rescue-maintain.nix, generalised there and consumed here for the
-    # pinned/hub-built rescue persona only (see that file's own header for why the
-    # self-upgrading persona cannot be represented by nixboot's declarative option surface, and
-    # stays on the original inline pipeline). Also the SOLE owner of the USB-removable-boot
-    # MECHANISM (`nixboot.media.usb.enable`, composed in modules/boot/image.nix) -- the initrd
-    # kernel modules that let a stick be found at all, moved out of this appliance's own boot
-    # glue because any other host that boots off a stick needs the exact same modules. Both
-    # of these are DELIBERATELY independent of `nixboot.enable`, which itself is never turned
-    # on for a nixnas host — nixnas keeps owning its OWN Secure Boot / lanzaboote / loader-
-    # stance wiring (modules/boot/secureboot.nix, modules/boot/image.nix) exactly as before;
-    # only extraEntries, media.usb, and their unconditionally-exposed outputs are consumed.
-    # Same mechanism-lives-in-its-own-flake split as nixram above.
+    # nixboot — owns this appliance's WHOLE boot stance: loader/Secure Boot, headless
+    # initrd-SSH remote unlock, and the kept-generations/boot-counting rollback failsafe
+    # (`nixboot.extraEntries`, `nixboot.media.usb.enable`, `nixboot.secureBoot.*`,
+    # `nixboot.remoteUnlock.*`, `nixboot.generations.keep`, `nixboot.bootCounting.tries`,
+    # `nixboot.loader.*`, `nixboot.console.*`). `nixboot.enable = true` on every nixnas host;
+    # modules/boot/nixboot.nix is the bridge that reads `nixnas.boot.*` /
+    # `nixnas.crypto.tpm2.*` / `nixnas.admin.authorizedKeys` (this repo's own public option
+    # surface) and writes nixboot's own `nixboot.*` options -- see that file's own header for
+    # the boundary and for the one thing (the data-store TPM2 re-enrollment reminder) that
+    # stays nixnas's alone because nixboot has no data-unlock concept at all.
     nixboot = {
       url = "github:julian-corbet/nixboot-corbet-ch";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # nixluks — the LUKS domain: modules/store/location.nix DECLARES each hot-mode LUKS
+    # member as `nixluks.volumes.<name>` (device, unlock order, boot-critical-vs-data timeout
+    # stance) and nixluks's own `modules/initrd.nix` renders the actual initrd wiring --
+    # this appliance no longer hand-rolls `boot.initrd.luks.devices` or the
+    # `systemd-cryptsetup@` keyring-chain ordering itself. Composed as BOTH
+    # `nixosModules.nixluks` (the declare-a-volume base, also separately consumed by a real
+    # host's own header-backup publication config) and `nixosModules.initrd` (the NixOS-only
+    # stage-1 companion, system-manager has no `boot.initrd.*` surface at all) — see
+    # modules/store/location.nix's own header for exactly which fields this appliance owns
+    # and which a co-declaring consumer must leave alone (`order`). Same
+    # mechanism-lives-in-its-own-flake split as nixram/nixboot above.
+    nixluks = {
+      url = "github:julian-corbet/nixluks-corbet-ch";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # nixfs — the filesystem domain, and the SOLE owner of the f2fs compression recipe (mkfs
-    # feature bits, mount options, the kernel floor they need). That recipe used to be vendored
-    # here as modules/lib/f2fs-store-mount-opts.nix, a second, independent copy of exactly the
-    # same facts nixvault also vendored for its own vault -- two copies of one field-validated
-    # thing, with nothing tying either back to where it actually came from. It is data, not
-    # policy, so it is consumed as a lib value (`nixfs.lib.catalogue`), the same
-    # lower-layer-provides-a-lib category as nixtest's own fixtures -- never nixfs's own
-    # nixosModules, which nixnas has no reason to install (nixnas already knows exactly which
-    # filesystem tools it needs and installs them itself).
+    # feature bits, mount options, the kernel floor they need). It is data, not policy, so it
+    # is consumed as a lib value (`nixfs.lib.catalogue`), the same lower-layer-provides-a-lib
+    # category as nixtest's own fixtures -- never nixfs's own nixosModules, which nixnas has
+    # no reason to install (nixnas already knows exactly which filesystem tools it needs and
+    # installs them itself).
     nixfs = {
       url = "github:julian-corbet/nixfs-corbet-ch";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
 
-  outputs = { self, nixpkgs, nixpkgs-stable, nix-cachyos-kernel, disko, lanzaboote, impermanence, nixram, nixboot, nixfs, ... }:
+  outputs = { self, nixpkgs, nixpkgs-stable, nix-cachyos-kernel, disko, lanzaboote, impermanence, nixram, nixboot, nixluks, nixfs, ... }:
     let
       systems = [ "x86_64-linux" ];
       forAllSystems = f: nixpkgs.lib.genAttrs systems f;
@@ -86,6 +95,8 @@
         disko.nixosModules.disko
         lanzaboote.nixosModules.lanzaboote
         impermanence.nixosModules.impermanence
+        nixluks.nixosModules.nixluks
+        nixluks.nixosModules.initrd
         self.nixosModules.nixnas
         ./hosts/demo
         { nixpkgs.overlays = [ nix-cachyos-kernel.overlays.pinned ]; }
@@ -114,8 +125,8 @@
         # module composed alongside this one shares, and nixvault (a sibling appliance-adjacent
         # flake, also consuming nixfs's own catalogue) picked that exact same name for the exact
         # same reason — correct in each flake alone, and a hard "defined multiple times" eval
-        # failure the one time a consumer (infra's mkNixnas) composed both. `_module.args` merges
-        # with `mergeOneOption`, which rejects a second definition even when the two values are
+        # failure the moment a consumer composes both. `_module.args` merges with
+        # `mergeOneOption`, which rejects a second definition even when the two values are
         # identical, so no `inputs.follows` pin could have fixed that either — only partial
         # application, closing over the value before it ever becomes a module argument at all,
         # rules the collision out by construction. modules/default.nix takes `nixfsCatalogue` as
@@ -130,13 +141,26 @@
           (import ./modules { nixfsCatalogue = nixfs.lib.catalogue; })
           nixram.nixosModules.nixram
           # Both files of nixboot's own module (nixboot.nix + extra-entries.nix, bundled as
-          # one nixosModules.nixboot) — needed even though `nixboot.enable` stays off on every
-          # nixnas host, because `nixboot.extraEntries.*` (options.nix's own declarations) and
-          # `system.build.extraEntryMaintainers` (unconditional passthrough) both live in that
-          # same file pair. See modules/appliance/rescue-maintain.nix's header.
+          # one nixosModules.nixboot). `nixboot.enable = true` on every nixnas host
+          # (modules/boot/nixboot.nix is the bridge) — this appliance's whole boot stance
+          # (Secure Boot, remote unlock, rollback, loader/console) is nixboot's mechanism.
+          # See modules/boot/nixboot.nix's own header for the boundary.
           nixboot.nixosModules.nixboot
         ];
       };
+      # nixluks is DELIBERATELY NOT bundled in here, unlike nixram/nixboot above: a real
+      # consumer (infra's own mkNixnas) already composes `nixluks.nixosModules.default` at
+      # its OWN top level for an UNRELATED purpose (header-backup-only, `manageUnlock =
+      # false` declarations against the same volume names — see modules/store/location.nix's
+      # own header) from its OWN separately-pinned `nixluks` input. Bundling a SECOND copy in
+      # here, from THIS flake's own pin, would double-import the module the moment the two
+      # pins ever drift apart (no `inputs.follows` ties them — this flake cannot set one on a
+      # consumer's input). So nixluks stays in the SAME camp as disko/lanzaboote/impermanence
+      # below: composed once, per nixosConfiguration, by whoever actually builds a
+      # `nixosSystem` — this flake's own demo/matrix hosts do it themselves (below), and a
+      # real consumer must do the same (infra's mkNixnas already composes
+      # `nixluks.nixosModules.default`; it additionally needs `nixluks.nixosModules.initrd`
+      # for modules/store/location.nix's own `initrdUnlock.*` wiring to render anything).
       nixosModules.default = self.nixosModules.nixnas;
 
       # Demo host — proves the public core evaluates standalone, with ZERO secrets.
@@ -147,6 +171,11 @@
           disko.nixosModules.disko
           lanzaboote.nixosModules.lanzaboote
           impermanence.nixosModules.impermanence
+          # Composed here, not inside nixosModules.nixnas — see that module's own comment
+          # on why nixluks stays in the same per-nixosConfiguration camp as the three
+          # modules just above, rather than risking a double-import at a real consumer.
+          nixluks.nixosModules.nixluks
+          nixluks.nixosModules.initrd
           self.nixosModules.nixnas
           ./hosts/demo
           ./test/verify-image.nix          # DEV self-check (f2fs compression report on the console)
@@ -186,6 +215,11 @@
           disko.nixosModules.disko
           lanzaboote.nixosModules.lanzaboote
           impermanence.nixosModules.impermanence
+          # Composed here, not inside nixosModules.nixnas — see that module's own comment
+          # on why nixluks stays in the same per-nixosConfiguration camp as the three
+          # modules just above, rather than risking a double-import at a real consumer.
+          nixluks.nixosModules.nixluks
+          nixluks.nixosModules.initrd
           self.nixosModules.nixnas
           ./hosts/demo
           ./hosts/demo-hot.nix
@@ -210,6 +244,11 @@
           disko.nixosModules.disko
           lanzaboote.nixosModules.lanzaboote
           impermanence.nixosModules.impermanence
+          # Composed here, not inside nixosModules.nixnas — see that module's own comment
+          # on why nixluks stays in the same per-nixosConfiguration camp as the three
+          # modules just above, rather than risking a double-import at a real consumer.
+          nixluks.nixosModules.nixluks
+          nixluks.nixosModules.initrd
           self.nixosModules.nixnas
           ./hosts/demo
           ./hosts/demo-hot-zfs.nix
@@ -241,6 +280,11 @@
           disko.nixosModules.disko
           lanzaboote.nixosModules.lanzaboote
           impermanence.nixosModules.impermanence
+          # Composed here, not inside nixosModules.nixnas — see that module's own comment
+          # on why nixluks stays in the same per-nixosConfiguration camp as the three
+          # modules just above, rather than risking a double-import at a real consumer.
+          nixluks.nixosModules.nixluks
+          nixluks.nixosModules.initrd
           self.nixosModules.nixnas
           ./hosts/demo
           ./hosts/demo-hot-rescue-pinned.nix
@@ -269,6 +313,11 @@
           disko.nixosModules.disko
           lanzaboote.nixosModules.lanzaboote
           impermanence.nixosModules.impermanence
+          # Composed here, not inside nixosModules.nixnas — see that module's own comment
+          # on why nixluks stays in the same per-nixosConfiguration camp as the three
+          # modules just above, rather than risking a double-import at a real consumer.
+          nixluks.nixosModules.nixluks
+          nixluks.nixosModules.initrd
           self.nixosModules.nixnas
           ./hosts/demo
           ./hosts/demo-upgrade-soak.nix
