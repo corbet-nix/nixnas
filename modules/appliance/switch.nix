@@ -33,7 +33,12 @@
 #     actually held AND no switch-to-configuration process is alive.
 #
 # Ships on BOTH store locations (usb and hot) — every nixnas is switched the same way.
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   cfg = config.nixnas;
 

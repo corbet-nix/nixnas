@@ -71,14 +71,13 @@ in
         options = [ "bind" ];
         neededForBoot = true;
       };
-    } // lib.genAttrs
-      (map (name: "/var/lib/${name}") overlayClients)
-      (path: {
-        device = "${persist}${path}";
-        fsType = "none";
-        options = [ "bind" ];
-        neededForBoot = true;
-      });
+    }
+    // lib.genAttrs (map (name: "/var/lib/${name}") overlayClients) (path: {
+      device = "${persist}${path}";
+      fsType = "none";
+      options = [ "bind" ];
+      neededForBoot = true;
+    });
 
     # machine-id: generated ONCE into the store partition during activation (which
     # runs before systemd starts, so PID 1 always finds a valid, stable id) and

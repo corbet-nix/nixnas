@@ -27,10 +27,25 @@
 #
 # SAFETY INVARIANT: nixnas only OPENS + IMPORTS. It never creates, `luksFormat`s, or
 # destroys a device or pool — the only thing it partitions is the USB stick.
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   cfg = config.nixnas;
-  inherit (lib) mkIf mkMerge concatStringsSep mapAttrsToList listToAttrs nameValuePair imap0 optional optionalString;
+  inherit (lib)
+    mkIf
+    mkMerge
+    concatStringsSep
+    mapAttrsToList
+    listToAttrs
+    nameValuePair
+    imap0
+    optional
+    optionalString
+    ;
 
   # Deterministic unlock order (attrNames sorts); the serial chain relies on it.
   unlockNames = lib.attrNames cfg.storage.unlock;
@@ -48,8 +63,9 @@ let
   # `name → /dev/mapper/name`, a STABLE mapper the operator references in fileSystems.
   # `noauto`: nothing opens at boot — nixnas-storage.target pulls these on demand.
   # `nofail`: a missing/degraded disk never fails the target (non-fatal by design).
-  crypttab = concatStringsSep "\n"
-    (mapAttrsToList (name: dev: "${name} ${dev} none luks,noauto,nofail") cfg.storage.unlock);
+  crypttab = concatStringsSep "\n" (
+    mapAttrsToList (name: dev: "${name} ${dev} none luks,noauto,nofail") cfg.storage.unlock
+  );
 
   zpool = "${config.boot.zfs.package}/bin/zpool";
 
@@ -97,12 +113,15 @@ in
 
       # Serialise the unlocks so the keyring cache is always HIT: the first member
       # prompts, every later one finds the cached passphrase and opens silently.
-      systemd.services = listToAttrs (imap0
-        (i: n: nameValuePair "systemd-cryptsetup@${n}" {
-          overrideStrategy = "asDropin";
-          after = optional (i > 0) "systemd-cryptsetup@${builtins.elemAt unlockNames (i - 1)}.service";
-        })
-        unlockNames);
+      systemd.services = listToAttrs (
+        imap0 (
+          i: n:
+          nameValuePair "systemd-cryptsetup@${n}" {
+            overrideStrategy = "asDropin";
+            after = optional (i > 0) "systemd-cryptsetup@${builtins.elemAt unlockNames (i - 1)}.service";
+          }
+        ) unlockNames
+      );
 
       # The data-storage switch. HOT mode: auto-raised at boot (members already open in the
       # initrd — pull only the imports + mounts, NOT the cryptsetup units). USB/rescue mode:
@@ -121,24 +140,27 @@ in
       boot.supportedFilesystems.zfs = true;
       services.zfs.autoScrub.enable = lib.mkDefault true;
 
-      systemd.services = listToAttrs (map
-        (p: nameValuePair "nixnas-import-${p}" {
-          description = "Import ZFS pool ${p} (nixnas data storage)";
-          # HOT: mappers are open from the initrd — no cryptsetup units to wait on (they never
-          # run in hot mode; ordering after them would deadlock). USB: wait for the unlocks.
-          after = lib.optionals (!isHot) unlockUnits;
-          serviceConfig = {
-            Type = "oneshot";
-            RemainAfterExit = true;
-          };
-          # Import scans the unlocked mappers; datasets self-mount at their
-          # `mountpoint` properties. Idempotent: an already-imported pool is a no-op.
-          script = ''
-            if ${zpool} list ${p} >/dev/null 2>&1; then exit 0; fi
-            exec ${zpool} import -d /dev/mapper ${p}
-          '';
-        })
-        cfg.storage.zfsPools);
+      systemd.services = listToAttrs (
+        map (
+          p:
+          nameValuePair "nixnas-import-${p}" {
+            description = "Import ZFS pool ${p} (nixnas data storage)";
+            # HOT: mappers are open from the initrd — no cryptsetup units to wait on (they never
+            # run in hot mode; ordering after them would deadlock). USB: wait for the unlocks.
+            after = lib.optionals (!isHot) unlockUnits;
+            serviceConfig = {
+              Type = "oneshot";
+              RemainAfterExit = true;
+            };
+            # Import scans the unlocked mappers; datasets self-mount at their
+            # `mountpoint` properties. Idempotent: an already-imported pool is a no-op.
+            script = ''
+              if ${zpool} list ${p} >/dev/null 2>&1; then exit 0; fi
+              exec ${zpool} import -d /dev/mapper ${p}
+            '';
+          }
+        ) cfg.storage.zfsPools
+      );
     })
   ]);
 }

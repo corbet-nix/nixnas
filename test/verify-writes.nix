@@ -34,7 +34,12 @@
       "sshd.service"
       "systemd-user-sessions.service"
     ];
-    path = [ pkgs.coreutils pkgs.util-linux pkgs.systemd pkgs.gawk ];
+    path = [
+      pkgs.coreutils
+      pkgs.util-linux
+      pkgs.systemd
+      pkgs.gawk
+    ];
     serviceConfig = {
       Type = "oneshot";
       StandardOutput = "journal+console";

@@ -13,8 +13,8 @@
 { lib, ... }:
 {
   nixnas.boot.usb.imageSizeGiB = 32;
-  nixnas.boot.usb.espSizeMiB   = 2048;
-  nixnas.boot.keepGenerations  = 8;
+  nixnas.boot.usb.espSizeMiB = 2048;
+  nixnas.boot.keepGenerations = 8;
   # lib.mkForce overrides the demo base's explicit `store.maxClosureBytes = 4 GiB`.
   # Budget: 5 GiB uncompressed / gen × 8 gens = 40 GiB needed.
   # Store: (32×1024 - 2048) MiB raw × 2.3 ≈ 69 GiB effective.  40 < 69 ✓

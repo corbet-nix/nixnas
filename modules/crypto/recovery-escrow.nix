@@ -20,7 +20,12 @@
 #
 # BOX SIDE (this module, when recovery is configured): a read-only `nixnas-recovery-status`
 # diagnostic (how many keyslots the store carries) + an assertion that a URL implies creds.
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   cfg = config.nixnas;
   inherit (lib) mkIf mkMerge optionalString;
@@ -34,7 +39,14 @@ let
   # the appliance. Vaultwarden creds are passed at call time from the hub's sops, not baked in.
   escrowTool = pkgs.writeShellApplication {
     name = "nixnas-escrow-recovery";
-    runtimeInputs = [ pkgs.cryptsetup pkgs.coreutils pkgs.gnugrep pkgs.gawk pkgs.jq pkgs.bitwarden-cli ];
+    runtimeInputs = [
+      pkgs.cryptsetup
+      pkgs.coreutils
+      pkgs.gnugrep
+      pkgs.gawk
+      pkgs.jq
+      pkgs.bitwarden-cli
+    ];
     text = ''
       set -euo pipefail
       usage() {
@@ -119,7 +131,12 @@ let
   # slot once enrolled). One slot alone means recovery was never escrowed.
   recoveryStatus = pkgs.writeShellApplication {
     name = "nixnas-recovery-status";
-    runtimeInputs = [ pkgs.cryptsetup pkgs.gnugrep pkgs.coreutils pkgs.gawk ];
+    runtimeInputs = [
+      pkgs.cryptsetup
+      pkgs.gnugrep
+      pkgs.coreutils
+      pkgs.gawk
+    ];
     text = ''
       dev="$(cryptsetup status cryptstore 2>/dev/null | awk '/device:/ {print $2}')"
       [ -n "''${dev:-}" ] || dev="${storeDev}"
@@ -140,15 +157,17 @@ in
       system.build.nixnasEscrowRecovery = escrowTool;
     }
     (mkIf recoveryEnabled {
-      assertions = [{
-        assertion = cfg.crypto.recovery.credsSops != null;
-        message = ''
-          nixnas.crypto.recovery.vaultwardenUrl is set but crypto.recovery.credsSops is null.
-          The escrow needs Vaultwarden API credentials (client_id/client_secret/master_password)
-          from a hub-side sops file to upload the recovery key. Set credsSops, or unset
-          vaultwardenUrl to skip escrow (the daily passphrase keyslot is then the only recovery).
-        '';
-      }];
+      assertions = [
+        {
+          assertion = cfg.crypto.recovery.credsSops != null;
+          message = ''
+            nixnas.crypto.recovery.vaultwardenUrl is set but crypto.recovery.credsSops is null.
+            The escrow needs Vaultwarden API credentials (client_id/client_secret/master_password)
+            from a hub-side sops file to upload the recovery key. Set credsSops, or unset
+            vaultwardenUrl to skip escrow (the daily passphrase keyslot is then the only recovery).
+          '';
+        }
+      ];
       # A read-only status helper on the box (safe: it only reads the LUKS header).
       environment.systemPackages = [ recoveryStatus ];
     })

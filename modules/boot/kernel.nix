@@ -25,7 +25,12 @@
 # `nixfsCatalogue` is a value baked in before the module system ever sees this as a module — it
 # never enters `_module.args` at all, so there is nothing left to collide over.
 { nixfsCatalogue }:
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   cfg = config.nixnas;
   f2fsRequiredKernel = nixfsCatalogue.filesystems.f2fs.compression.requiredKernel;
@@ -44,16 +49,17 @@ let
   # is absent, `pkgs.cachyosKernels.${kernelAttr}` throws a cryptic "attribute missing". Fail with
   # an actionable message instead, and make clear a missing combo would force a from-source kernel
   # build on the box — which defeats nixnas's pull-from-cache design.
-  kernelPackages = pkgs.cachyosKernels.${kernelAttr} or (throw ''
-    nixnas.kernel: no pre-built CachyOS kernel `${kernelAttr}` in the pinned cachyosKernels set.
-    The lantian binary cache pre-builds only certain (variant × lto × march) combinations; this one
-    is not among them, so nixnas would have to COMPILE the kernel from source on the box — which
-    defeats the "pull the kernel from the cache, never recompile" design (docs/KERNEL.md). Pick a
-    cache-available march for kernel.variant=${cfg.kernel.variant} (commonly x86_64-v3 / x86_64-v4 /
-    zen4; the baseline default is x86_64-v1). NOTE: `x86_64-v2` variants are flagged "no binary
-    cache" upstream, and `znver3`/`native` are NOT pre-built — a Zen 3 CPU (e.g. Ryzen 5000) is
-    x86_64-v3, Zen 4 is zen4.
-  '');
+  kernelPackages =
+    pkgs.cachyosKernels.${kernelAttr} or (throw ''
+      nixnas.kernel: no pre-built CachyOS kernel `${kernelAttr}` in the pinned cachyosKernels set.
+      The lantian binary cache pre-builds only certain (variant × lto × march) combinations; this one
+      is not among them, so nixnas would have to COMPILE the kernel from source on the box — which
+      defeats the "pull the kernel from the cache, never recompile" design (docs/KERNEL.md). Pick a
+      cache-available march for kernel.variant=${cfg.kernel.variant} (commonly x86_64-v3 / x86_64-v4 /
+      zen4; the baseline default is x86_64-v1). NOTE: `x86_64-v2` variants are flagged "no binary
+      cache" upstream, and `znver3`/`native` are NOT pre-built — a Zen 3 CPU (e.g. Ryzen 5000) is
+      x86_64-v3, Zen 4 is zen4.
+    '');
 in
 {
   config = lib.mkIf cfg.enable {

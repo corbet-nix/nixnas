@@ -1,6 +1,5 @@
 {
-  description =
-    "A private nixnas host — imports the public nixnas core, holds your real values + secrets.";
+  description = "A private nixnas host — imports the public nixnas core, holds your real values + secrets.";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -28,7 +27,19 @@
     };
   };
 
-  outputs = { self, nixpkgs, nixpkgs-stable, nix-cachyos-kernel, disko, lanzaboote, impermanence, nixnas, sops-nix, ... }:
+  outputs =
+    {
+      self,
+      nixpkgs,
+      nixpkgs-stable,
+      nix-cachyos-kernel,
+      disko,
+      lanzaboote,
+      impermanence,
+      nixnas,
+      sops-nix,
+      ...
+    }:
     let
       cfg = self.nixosConfigurations.nas;
     in

@@ -1,6 +1,5 @@
 {
-  description =
-    "nixnas — a declarative NixOS NAS appliance: USB-boot, impermanence, generations + rollback, encrypted, Evil-Maid-hardened.";
+  description = "nixnas — a declarative NixOS NAS appliance: USB-boot, impermanence, generations + rollback, encrypted, Evil-Maid-hardened.";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -81,7 +80,21 @@
     };
   };
 
-  outputs = { self, nixpkgs, nixpkgs-stable, nix-cachyos-kernel, disko, lanzaboote, impermanence, nixram, nixboot, nixluks, nixfs, ... }:
+  outputs =
+    {
+      self,
+      nixpkgs,
+      nixpkgs-stable,
+      nix-cachyos-kernel,
+      disko,
+      lanzaboote,
+      impermanence,
+      nixram,
+      nixboot,
+      nixluks,
+      nixfs,
+      ...
+    }:
     let
       systems = [ "x86_64-linux" ];
       forAllSystems = f: nixpkgs.lib.genAttrs systems f;
@@ -108,10 +121,14 @@
         {
           disko.imageBuilder.pkgs = nixpkgs-stable.legacyPackages.x86_64-linux;
           disko.imageBuilder.kernelPackages =
-            let sp = nixpkgs-stable.legacyPackages.x86_64-linux;
-            in sp.linuxPackages.extend (_: _: {
-              zfs_cachyos = sp.linuxPackages.${sp.zfs.kernelModuleAttribute};
-            });
+            let
+              sp = nixpkgs-stable.legacyPackages.x86_64-linux;
+            in
+            sp.linuxPackages.extend (
+              _: _: {
+                zfs_cachyos = sp.linuxPackages.${sp.zfs.kernelModuleAttribute};
+              }
+            );
         }
       ];
     in
@@ -205,9 +222,11 @@
                 # `linuxPackages.zfs` is a throw in 25.05 — use the canonical module attr
                 # (sp.zfs.kernelModuleAttribute, e.g. "zfs_2_3") the nixpkgs error points to.
               in
-              sp.linuxPackages.extend (_: _: {
-                zfs_cachyos = sp.linuxPackages.${sp.zfs.kernelModuleAttribute};
-              });
+              sp.linuxPackages.extend (
+                _: _: {
+                  zfs_cachyos = sp.linuxPackages.${sp.zfs.kernelModuleAttribute};
+                }
+              );
           }
         ];
       };
@@ -235,10 +254,14 @@
           {
             disko.imageBuilder.pkgs = nixpkgs-stable.legacyPackages.x86_64-linux;
             disko.imageBuilder.kernelPackages =
-              let sp = nixpkgs-stable.legacyPackages.x86_64-linux;
-              in sp.linuxPackages.extend (_: _: {
-                zfs_cachyos = sp.linuxPackages.${sp.zfs.kernelModuleAttribute};
-              });
+              let
+                sp = nixpkgs-stable.legacyPackages.x86_64-linux;
+              in
+              sp.linuxPackages.extend (
+                _: _: {
+                  zfs_cachyos = sp.linuxPackages.${sp.zfs.kernelModuleAttribute};
+                }
+              );
           }
         ];
       };
@@ -265,10 +288,14 @@
           {
             disko.imageBuilder.pkgs = nixpkgs-stable.legacyPackages.x86_64-linux;
             disko.imageBuilder.kernelPackages =
-              let sp = nixpkgs-stable.legacyPackages.x86_64-linux;
-              in sp.linuxPackages.extend (_: _: {
-                zfs_cachyos = sp.linuxPackages.${sp.zfs.kernelModuleAttribute};
-              });
+              let
+                sp = nixpkgs-stable.legacyPackages.x86_64-linux;
+              in
+              sp.linuxPackages.extend (
+                _: _: {
+                  zfs_cachyos = sp.linuxPackages.${sp.zfs.kernelModuleAttribute};
+                }
+              );
           }
         ];
       };
@@ -295,10 +322,14 @@
           {
             disko.imageBuilder.pkgs = nixpkgs-stable.legacyPackages.x86_64-linux;
             disko.imageBuilder.kernelPackages =
-              let sp = nixpkgs-stable.legacyPackages.x86_64-linux;
-              in sp.linuxPackages.extend (_: _: {
-                zfs_cachyos = sp.linuxPackages.${sp.zfs.kernelModuleAttribute};
-              });
+              let
+                sp = nixpkgs-stable.legacyPackages.x86_64-linux;
+              in
+              sp.linuxPackages.extend (
+                _: _: {
+                  zfs_cachyos = sp.linuxPackages.${sp.zfs.kernelModuleAttribute};
+                }
+              );
           }
         ];
       };
@@ -342,26 +373,35 @@
         # ZFS hot-mode topology builds (ZFS initrd + LUKS vdevs).
         demo-hot-zfs-toplevel = self.nixosConfigurations.demo-hot-zfs.config.system.build.toplevel;
         # Soak specialisations evaluate and the host config is structurally valid.
-        demo-upgrade-soak-toplevel = self.nixosConfigurations.demo-upgrade-soak.config.system.build.toplevel;
+        demo-upgrade-soak-toplevel =
+          self.nixosConfigurations.demo-upgrade-soak.config.system.build.toplevel;
         # Matrix variant toplevels — prove all six personas evaluate and build.
         matrix-stick-4g-toplevel = self.nixosConfigurations.matrix-stick-4g.config.system.build.toplevel;
         matrix-stick-16g-toplevel = self.nixosConfigurations.matrix-stick-16g.config.system.build.toplevel;
         matrix-stick-32g-toplevel = self.nixosConfigurations.matrix-stick-32g.config.system.build.toplevel;
         matrix-hot-ext4-toplevel = self.nixosConfigurations.matrix-hot-ext4.config.system.build.toplevel;
-        matrix-hot-zfs-property-toplevel = self.nixosConfigurations.matrix-hot-zfs-property.config.system.build.toplevel;
+        matrix-hot-zfs-property-toplevel =
+          self.nixosConfigurations.matrix-hot-zfs-property.config.system.build.toplevel;
         # persist-enforce must recognize a StateDirectory nested under a bind-mounted
         # ancestor as persisted (modules/appliance/persist-enforce.nix ancestor walk) —
         # regression guard for a real production incident where a nested-persist ACME
         # state directory was wrongly flagged as non-persisted.
-        matrix-persist-nested-toplevel = self.nixosConfigurations.matrix-persist-nested.config.system.build.toplevel;
+        matrix-persist-nested-toplevel =
+          self.nixosConfigurations.matrix-persist-nested.config.system.build.toplevel;
       });
+
+      formatter = forAllSystems (system: (pkgsFor system).nixfmt-rfc-style);
 
       # The personalised USB image. The TUI builds this locally for a real host; here
       # `packages.image` builds the demo image (disko, placeholder config, zero secrets).
       # `diskoImages` builds the .raw in the nix sandbox; `diskoImagesScript` runs a VM
       # (the path the TUI uses, since it can inject the LUKS key via --pre-format-files).
-      packages = forAllSystems (system:
-        let pkgs = pkgsFor system; in {
+      packages = forAllSystems (
+        system:
+        let
+          pkgs = pkgsFor system;
+        in
+        {
           image = self.nixosConfigurations.demo.config.system.build.diskoImages;
           imageScript = self.nixosConfigurations.demo.config.system.build.diskoImagesScript;
           # The hub-side break-glass escrow tool (`nix run .#escrow-recovery -- enroll ...`).
@@ -385,13 +425,15 @@
             # step fails with an actionable message on hosts lacking the tools.
             postInstall = ''
               wrapProgram $out/bin/nixnas \
-                --prefix PATH : ${pkgs.lib.makeBinPath [
-                  pkgs.gptfdisk
-                  pkgs.util-linux
-                  pkgs.cryptsetup
-                  pkgs.f2fs-tools
-                  pkgs.mkpasswd
-                ]}
+                --prefix PATH : ${
+                  pkgs.lib.makeBinPath [
+                    pkgs.gptfdisk
+                    pkgs.util-linux
+                    pkgs.cryptsetup
+                    pkgs.f2fs-tools
+                    pkgs.mkpasswd
+                  ]
+                }
             '';
             meta = {
               description = "nixnas — guided TUI to configure, build, and flash a nixnas USB stick.";
@@ -399,11 +441,16 @@
               mainProgram = "nixnas";
             };
           };
-        });
+        }
+      );
 
       # The build-hub toolchain (sign / seal / escrow run here, never on the node).
-      devShells = forAllSystems (system:
-        let pkgs = pkgsFor system; in {
+      devShells = forAllSystems (
+        system:
+        let
+          pkgs = pkgsFor system;
+        in
+        {
           default = pkgs.mkShell {
             packages = with pkgs; [
               sbsigntool
@@ -417,7 +464,8 @@
               jq
             ];
           };
-        });
+        }
+      );
 
       # Scaffold a private host overlay that consumes this core as a flake input.
       templates.host = {

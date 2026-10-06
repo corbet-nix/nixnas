@@ -42,6 +42,9 @@ in
       "virtio_scsi" # VM testing
     ];
     # f2fs (+ its crc32 dep) must be in the initrd to mount the store.
-    boot.initrd.kernelModules = [ "f2fs" "crc32" ];
+    boot.initrd.kernelModules = [
+      "f2fs"
+      "crc32"
+    ];
   };
 }

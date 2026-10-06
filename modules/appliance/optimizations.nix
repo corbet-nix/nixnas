@@ -4,7 +4,12 @@
 # appliance fits boxes far below 128 GB. Operator-policy items (◯: GC retention, the hub
 # substituter, the boot `quiet` cmdline) are left to the host config; the `quiet`/loglevel
 # kernel params in particular are deferred so boot output stays observable during dev.
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   cfg = config.nixnas;
   releaseCblocks = import ../lib/f2fs-release-cblocks.nix { inherit pkgs; };
@@ -29,7 +34,9 @@ in
     # Logs → RAM by default. `store.persistLogs` (temporary debug) instead keeps the journal
     # on the stick's store so it survives a reboot/crash — writes the stick, hence off by default.
     services.journald.storage = if cfg.store.persistLogs then "persistent" else "volatile";
-    systemd.tmpfiles.rules = lib.mkIf cfg.store.persistLogs [ "d /nix/nixnas/journal 0700 root root - -" ];
+    systemd.tmpfiles.rules = lib.mkIf cfg.store.persistLogs [
+      "d /nix/nixnas/journal 0700 root root - -"
+    ];
     fileSystems."/var/log/journal" = lib.mkIf cfg.store.persistLogs {
       device = "/nix/nixnas/journal";
       fsType = "none";
@@ -87,8 +94,9 @@ in
     # sysinit jobs (tmpfiles, privileged wrappers, NSS, and SSH). This guard only touches a
     # built-in kernel sysfs knob and needs no basic-target facilities, so make its declared
     # early ordering real. Keep the override conditional: other nixram modes do not define it.
-    systemd.services.nixram-zswap-disable.unitConfig.DefaultDependencies =
-      lib.mkIf (config.nixram.enable && config.nixram.mode == "zram") false;
+    systemd.services.nixram-zswap-disable.unitConfig.DefaultDependencies = lib.mkIf (
+      config.nixram.enable && config.nixram.mode == "zram"
+    ) false;
 
     # ── store.preload: warm the booted closure into the (compress-)cache, so runtime
     #    reads come from RAM and the slow stick is untouched — copytoram done right.

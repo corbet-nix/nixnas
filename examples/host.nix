@@ -46,7 +46,10 @@
     # Storage, step 2: IMPORT the ZFS pools — nixnas-import-<pool> services, pulled in
     # by nixnas-storage.target. Datasets self-mount at their `mountpoint` properties on
     # import (`fast` → /fast, `bulk/media` → /bulk/media, …) — nothing to declare for them.
-    storage.zfsPools = [ "fast" "bulk" ]; # the fast (SSD) + bulk (HDD) pools
+    storage.zfsPools = [
+      "fast"
+      "bulk"
+    ]; # the fast (SSD) + bulk (HDD) pools
   };
 
   ## ── Storage, step 3: MOUNT the non-ZFS pieces — native NixOS, hooked to the target ──
@@ -56,7 +59,14 @@
   fileSystems."/bulk/media/archive" = {
     device = "/dev/mapper/archive0"; # the stable mapper from storage.unlock
     fsType = "xfs";
-    options = [ "noauto" "nofail" "x-systemd.wanted-by=nixnas-storage.target" "noatime" "inode64" "logbsize=256k" ];
+    options = [
+      "noauto"
+      "nofail"
+      "x-systemd.wanted-by=nixnas-storage.target"
+      "noatime"
+      "inode64"
+      "logbsize=256k"
+    ];
   };
 
   ## ── Storage, step 4: put the WORKLOAD on the pools, NOT the stick ─────────────

@@ -27,7 +27,12 @@
 # application means this file's own `nixfsCatalogue` is baked in before the module system ever
 # sees this as a module — it never enters `_module.args`, so there is nothing left to collide over.
 { nixfsCatalogue }:
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   cfg = config.nixnas;
   # THE f2fs compression recipe -- ONE, canonical copy, owned by nixfs (the filesystem domain)
@@ -96,7 +101,10 @@ in
       # install rootMountPoint (so the installer has a "/") and becomes fileSystems."/".
       nodev."/" = {
         fsType = "tmpfs";
-        mountOptions = [ "size=50%" "mode=0755" ];
+        mountOptions = [
+          "size=50%"
+          "mode=0755"
+        ];
       };
 
       disk.main = {
@@ -106,9 +114,10 @@ in
         # Byte-precise `imageSize` (from the TUI's exact-fit build) wins over the whole-GiB value;
         # a raw byte count is what qemu-img create wants for an exactly device-sized `.raw`.
         imageSize =
-          if cfg.boot.usb.imageSize != null
-          then cfg.boot.usb.imageSize
-          else "${toString cfg.boot.usb.imageSizeGiB}G";
+          if cfg.boot.usb.imageSize != null then
+            cfg.boot.usb.imageSize
+          else
+            "${toString cfg.boot.usb.imageSizeGiB}G";
         content = {
           type = "gpt";
           partitions = {
@@ -123,8 +132,14 @@ in
                 mountpoint = "/boot";
                 # Label the ESP so hot-mode MAIN systems can mount it by-label (they share this
                 # stick's ESP with the rescue; disk.nix doesn't run for them). See location.nix.
-                extraArgs = [ "-n" "ESP" ];
-                mountOptions = [ "umask=0077" "noatime" ];
+                extraArgs = [
+                  "-n"
+                  "ESP"
+                ];
+                mountOptions = [
+                  "umask=0077"
+                  "noatime"
+                ];
               };
             };
             nixos = {
@@ -143,9 +158,10 @@ in
                 # `--pre-format-files`; a build without it FAILS (fail-closed). The demo host
                 # sets an explicit store-path demo passphrase instead.
                 passwordFile =
-                  if cfg.boot.usb.luksPassphraseFile != null
-                  then cfg.boot.usb.luksPassphraseFile
-                  else "/tmp/nixnas-luks.key";
+                  if cfg.boot.usb.luksPassphraseFile != null then
+                    cfg.boot.usb.luksPassphraseFile
+                  else
+                    "/tmp/nixnas-luks.key";
                 content = {
                   type = "filesystem";
                   format = "f2fs";
@@ -156,7 +172,10 @@ in
                   # file only) now lives at the recipe's own home, nixfs's lib/catalogue.nix
                   # (filesystems.f2fs.compression) -- see STORAGE.md §4 / OPTIMIZATIONS.md §3 for
                   # this appliance's own account of why each flag earns its place.
-                  extraArgs = [ "-O" f2fsRecipe.mkfsFeatures ];
+                  extraArgs = [
+                    "-O"
+                    f2fsRecipe.mkfsFeatures
+                  ];
                   mountOptions = f2fsRecipe.mountOptions;
                 };
               };
@@ -184,14 +203,20 @@ in
       description = "f2fs compression release pass over the on-stick /nix/store (density reclaim)";
       serviceConfig = {
         Type = "oneshot";
-        ExecStart = "${import ../lib/f2fs-release-cblocks.nix { inherit pkgs; }}/bin/nixnas-f2fs-release-cblocks /nix/store";
+        ExecStart = "${
+          import ../lib/f2fs-release-cblocks.nix { inherit pkgs; }
+        }/bin/nixnas-f2fs-release-cblocks /nix/store";
         Nice = 19;
         IOSchedulingClass = "idle";
       };
     };
     systemd.timers.nixnas-f2fs-release-cblocks = {
       wantedBy = [ "timers.target" ];
-      timerConfig = { OnBootSec = "3min"; OnCalendar = "daily"; Persistent = true; };
+      timerConfig = {
+        OnBootSec = "3min";
+        OnCalendar = "daily";
+        Persistent = true;
+      };
     };
   };
 }

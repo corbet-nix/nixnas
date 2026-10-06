@@ -14,7 +14,12 @@
 # nixboot consumer benefits from, so nixnas installs nixboot's own tool under the operator-known
 # `nixnas-enroll-sb` name rather than forking a second copy.
 #
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   cfg = config.nixnas;
 

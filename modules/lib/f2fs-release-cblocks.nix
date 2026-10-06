@@ -26,7 +26,10 @@
 { pkgs }:
 pkgs.writeShellApplication {
   name = "nixnas-f2fs-release-cblocks";
-  runtimeInputs = [ pkgs.f2fs-tools pkgs.findutils ];
+  runtimeInputs = [
+    pkgs.f2fs-tools
+    pkgs.findutils
+  ];
   text = ''
     # One or more roots to sweep: "/nix/store" for a full local pass (disk.nix's install-time
     # hook), or the individual $OUT_PATHS Nix's post-build-hook hands us (word-split by the caller — the

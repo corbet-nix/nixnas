@@ -15,7 +15,12 @@
       StandardOutput = "journal+console";
       StandardError = "journal+console";
     };
-    path = [ pkgs.f2fs-tools pkgs.util-linux pkgs.findutils pkgs.coreutils ];
+    path = [
+      pkgs.f2fs-tools
+      pkgs.util-linux
+      pkgs.findutils
+      pkgs.coreutils
+    ];
     script = ''
       echo "=== NIXNAS-VERIFY-START ==="
       echo "[mounts]"; mount | grep -E ' / |/nix' || true

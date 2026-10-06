@@ -64,7 +64,10 @@
       demohdd0 = "/dev/disk/by-id/DEMO-hdd-0";
       demoarchv = "/dev/disk/by-id/DEMO-smr-0";
     };
-    storage.zfsPools = [ "demohot" "democold" ];
+    storage.zfsPools = [
+      "demohot"
+      "democold"
+    ];
 
     tailscale.enable = true;
 
@@ -93,8 +96,7 @@
   # module's mkDefault runtime path). A real host keeps the runtime file instead: the TUI
   # injects the hash of the operator's store passphrase at build time, never the Nix store.
   users.users.root.hashedPasswordFile = toString (
-    pkgs.writeText "nixnas-demo-root-hash"
-      "$y$j9T$8NCrqqcsinELEJMoMypD/1$6ZP7.dytN5dIPPXqX16PU4DmnhSfodZjJuIdWCgtKl8\n"
+    pkgs.writeText "nixnas-demo-root-hash" "$y$j9T$8NCrqqcsinELEJMoMypD/1$6ZP7.dytN5dIPPXqX16PU4DmnhSfodZjJuIdWCgtKl8\n"
   );
 
   # ZFS (the operator's data pools) requires a stable host id; a real host sets its own.

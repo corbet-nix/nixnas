@@ -32,7 +32,10 @@
       poolmember0 = "/dev/disk/by-id/ata-…-part1"; # a member of your ZFS pool
       archive0 = "/dev/disk/by-id/ata-…"; # a whole-disk-LUKS archive drive, etc.
     };
-    storage.zfsPools = [ "fast" "bulk" ]; # optional: import these ZFS pools (skip for non-ZFS)
+    storage.zfsPools = [
+      "fast"
+      "bulk"
+    ]; # optional: import these ZFS pools (skip for non-ZFS)
 
     # Set to your box's CPU micro-architecture for a tuned build; default x86_64-v1 boots anywhere.
     kernel.march = "x86_64-v3";

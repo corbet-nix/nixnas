@@ -24,7 +24,13 @@
       StandardOutput = "journal+console";
       StandardError = "journal+console";
     };
-    path = [ pkgs.cryptsetup pkgs.coreutils pkgs.gnugrep pkgs.gawk pkgs.util-linux ];
+    path = [
+      pkgs.cryptsetup
+      pkgs.coreutils
+      pkgs.gnugrep
+      pkgs.gawk
+      pkgs.util-linux
+    ];
     script = ''
       echo "=== NIXNAS-RECOVERY-START ==="
       esc="${config.system.build.nixnasEscrowRecovery}/bin/nixnas-escrow-recovery"

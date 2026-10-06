@@ -18,14 +18,22 @@
     description = "DEV: verify TPM2-sealed initrd SSH host key (nixboot-seal-hostkey result)";
     wantedBy = [ "multi-user.target" ];
     # Run after the seal service has had a chance to complete.
-    after = [ "local-fs.target" "nixboot-seal-hostkey.service" ];
+    after = [
+      "local-fs.target"
+      "nixboot-seal-hostkey.service"
+    ];
     wants = [ "nixboot-seal-hostkey.service" ];
     serviceConfig = {
       Type = "oneshot";
       StandardOutput = "journal+console";
       StandardError = "journal+console";
     };
-    path = [ pkgs.systemd pkgs.coreutils pkgs.findutils pkgs.openssh ];
+    path = [
+      pkgs.systemd
+      pkgs.coreutils
+      pkgs.findutils
+      pkgs.openssh
+    ];
     script = ''
       echo "=== NIXNAS-SEALTEST-START ==="
 

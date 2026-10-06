@@ -9,7 +9,12 @@
 # they are plain NixOS the operator declares in their own repo. See docs/SCOPE.md.
 { config, lib, ... }:
 let
-  inherit (lib) mkOption mkEnableOption types literalExpression;
+  inherit (lib)
+    mkOption
+    mkEnableOption
+    types
+    literalExpression
+    ;
 
   diskById = types.strMatching "/dev/disk/by-id/.+";
 in
@@ -60,7 +65,10 @@ in
         '';
       };
       consolePrimary = mkOption {
-        type = types.enum [ "video" "serial" ];
+        type = types.enum [
+          "video"
+          "serial"
+        ];
         default = "video";
         description = ''
           Which console becomes `/dev/console` — i.e. which one is the LAST `console=`
@@ -93,7 +101,11 @@ in
           description = "Path (provided by sops, build-machine only) to the Secure Boot `db` signing key. Never on the node.";
         };
         opromPolicy = mkOption {
-          type = types.enum [ "tpm-eventlog" "microsoft" "none" ];
+          type = types.enum [
+            "tpm-eventlog"
+            "microsoft"
+            "none"
+          ];
           default = "none";
           description = ''
             How `nixnas-enroll-sb` (the operator-run firmware key enrollment, see
@@ -217,12 +229,25 @@ in
     ## ── Kernel: the CachyOS kernel, tuned (see docs/KERNEL.md) ─────────────
     kernel = {
       variant = mkOption {
-        type = types.enum [ "latest" "lts" "server" "hardened" ];
+        type = types.enum [
+          "latest"
+          "lts"
+          "server"
+          "hardened"
+        ];
         default = "latest";
         description = "CachyOS kernel line from the xddxdd/nix-cachyos-kernel flake.";
       };
       march = mkOption {
-        type = types.enum [ "x86_64-v1" "x86_64-v2" "x86_64-v3" "x86_64-v4" "zen4" "znver3" "native" ];
+        type = types.enum [
+          "x86_64-v1"
+          "x86_64-v2"
+          "x86_64-v3"
+          "x86_64-v4"
+          "zen4"
+          "znver3"
+          "native"
+        ];
         default = "x86_64-v1";
         description = ''
           Microarchitecture build target. Default `x86_64-v1` boots anywhere (the safe
@@ -235,7 +260,11 @@ in
         '';
       };
       lto = mkOption {
-        type = types.enum [ "none" "thin" "full" ];
+        type = types.enum [
+          "none"
+          "thin"
+          "full"
+        ];
         default = "thin";
         description = "Link-time optimisation. `thin` is cheap + measurable; `full` is RAM-heavy for little gain.";
       };
@@ -299,7 +328,10 @@ in
     ## ── ZFS: which OpenZFS to use for the operator's data pools ───────────
     zfs = {
       source = mkOption {
-        type = types.enum [ "cachyos" "upstream" ];
+        type = types.enum [
+          "cachyos"
+          "upstream"
+        ];
         default = "cachyos";
         description = ''
           `cachyos`: the CachyOS ZFS fork that matches `kernel.variant = latest`
@@ -355,7 +387,10 @@ in
     ## ── Store location: OS /nix on the stick (usb) or on the operator's hot storage (hot) ──
     store = {
       location = mkOption {
-        type = types.enum [ "usb" "hot" ];
+        type = types.enum [
+          "usb"
+          "hot"
+        ];
         default = "usb";
         description = ''
           Where the OS's `/nix` store lives (see docs/HOT-MODE.md):
@@ -392,7 +427,10 @@ in
           description = "Filesystem of `store.hot.device` (zfs/ext4/btrfs/f2fs/…). `zfs` pulls ZFS into the initrd; others don't.";
         };
         zfsMountpoint = mkOption {
-          type = types.enum [ "legacy" "property" ];
+          type = types.enum [
+            "legacy"
+            "property"
+          ];
           default = "legacy";
           example = "property";
           description = ''
@@ -457,7 +495,10 @@ in
           description = "Filesystem of `store.root.device` (zfs/ext4/btrfs/f2fs/…). `zfs` pulls ZFS into the initrd (merged with `store.hot.fsType`'s own need); others don't.";
         };
         zfsMountpoint = mkOption {
-          type = types.enum [ "legacy" "property" ];
+          type = types.enum [
+            "legacy"
+            "property"
+          ];
           default = "legacy";
           example = "property";
           description = ''

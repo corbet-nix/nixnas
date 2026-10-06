@@ -47,14 +47,16 @@ in
     };
 
     # Optional tools for a USB-resident appliance. The independent nixrescue role owns recovery.
-    environment.systemPackages =
-      lib.optionals (cfg.store.location == "usb") cfg.store.extraPackages;
+    environment.systemPackages = lib.optionals (cfg.store.location == "usb") cfg.store.extraPackages;
 
-    services.tailscale = mkIf cfg.tailscale.enable ({
-      enable = true;
-    } // optionalAttrs (cfg.tailscale.authKeySops != null) {
-      # The key file is materialised by sops-nix in the private overlay.
-      authKeyFile = cfg.tailscale.authKeySops;
-    });
+    services.tailscale = mkIf cfg.tailscale.enable (
+      {
+        enable = true;
+      }
+      // optionalAttrs (cfg.tailscale.authKeySops != null) {
+        # The key file is materialised by sops-nix in the private overlay.
+        authKeyFile = cfg.tailscale.authKeySops;
+      }
+    );
   };
 }

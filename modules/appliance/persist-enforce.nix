@@ -42,16 +42,17 @@ let
     in
     lib.filter (n: n != "") words;
 
-  servicesWithState = lib.filterAttrs
-    (_name: svc: stateDirNames (svc.serviceConfig.StateDirectory or null) != [ ])
-    config.systemd.services;
+  servicesWithState = lib.filterAttrs (
+    _name: svc: stateDirNames (svc.serviceConfig.StateDirectory or null) != [ ]
+  ) config.systemd.services;
 
   # Flatten to one (serviceName, dir) pair per declared directory — a single service can
   # declare more than one StateDirectory, and persisting one says nothing about the rest.
   stateDirEntries = lib.flatten (
-    lib.mapAttrsToList
-      (serviceName: svc: map (dir: { inherit serviceName dir; }) (stateDirNames (svc.serviceConfig.StateDirectory or null)))
-      servicesWithState
+    lib.mapAttrsToList (
+      serviceName: svc:
+      map (dir: { inherit serviceName dir; }) (stateDirNames (svc.serviceConfig.StateDirectory or null))
+    ) servicesWithState
   );
 
   # Every ancestor directory of `path`, from its immediate parent up to "/" — NOT
@@ -66,30 +67,36 @@ let
       parts = lib.filter (p: p != "") (lib.splitString "/" path);
       depth = lib.length parts;
     in
-    map
-      (n: "/" + lib.concatStringsSep "/" (lib.take n parts))
-      (lib.reverseList (lib.range 0 (depth - 1)));
+    map (n: "/" + lib.concatStringsSep "/" (lib.take n parts)) (
+      lib.reverseList (lib.range 0 (depth - 1))
+    );
 
   # A `fileSystems` entry counts as a bind mount the same way NixOS itself recognizes one:
   # `fsType = "none"` with `"bind"` among its mount options (`solidBind`-style helpers, and
   # the manual binds in examples/host.nix, both produce exactly this shape).
-  isBindMountAt = path:
-    let fs = config.fileSystems.${path} or null;
-    in fs != null && (fs.fsType or null) == "none" && lib.elem "bind" (fs.options or [ ]);
+  isBindMountAt =
+    path:
+    let
+      fs = config.fileSystems.${path} or null;
+    in
+    fs != null && (fs.fsType or null) == "none" && lib.elem "bind" (fs.options or [ ]);
 
   # Persisted if EITHER the exact /var/lib/<dir> path has ANY fileSystems entry (unchanged
   # from before — the tier that mounted it doesn't matter), OR one of its ancestors is a bind
   # mount: everything nested under a bind-mounted directory rides on the same backing storage
   # as the mount itself, generically, at any nesting depth, for any parent so bound — this is
   # exactly how bind mounts work, not a special case for any one service.
-  isPersisted = dir:
-    let path = "/var/lib/${dir}";
-    in lib.hasAttr path config.fileSystems || lib.any isBindMountAt (ancestorsOf path);
+  isPersisted =
+    dir:
+    let
+      path = "/var/lib/${dir}";
+    in
+    lib.hasAttr path config.fileSystems || lib.any isBindMountAt (ancestorsOf path);
   isAcknowledgedEphemeral = serviceName: lib.elem serviceName cfg.persist.explicitlyEphemeral;
 
-  unaddressed = lib.filter
-    (e: !(isPersisted e.dir) && !(isAcknowledgedEphemeral e.serviceName))
-    stateDirEntries;
+  unaddressed = lib.filter (
+    e: !(isPersisted e.dir) && !(isAcknowledgedEphemeral e.serviceName)
+  ) stateDirEntries;
 
   assertionFor = e: {
     assertion = false;
