@@ -25,21 +25,37 @@ mode = "native"
 
 [checks.syntax]
 kind = "commands"
+cache_tools = [["nix", "--version"], ["moon", "--version"], ["proto", "--version"]]
 commands = [["bash", "-ceu", "for file in test/*.sh; do bash -n \"$file\"; done"]]
 
 [checks.configuration]
 kind = "commands"
+cache_tools = [["nix", "--version"], ["moon", "--version"], ["proto", "--version"]]
 commands = [["nix", "eval", "--no-update-lock-file", "--raw", ".#nixosConfigurations.demo.config.system.build.toplevel.drvPath"], ["nix", "eval", "--no-update-lock-file", "--raw", ".#nixosConfigurations.demo.config.system.build.diskoImagesScript.drvPath"], ["nix", "eval", "--no-update-lock-file", "--raw", ".#nixosConfigurations.demo-hot.config.system.build.toplevel.drvPath"]]
 
 [checks.tui]
 kind = "commands"
+cache_tools = [["nix", "--version"], ["moon", "--version"], ["proto", "--version"]]
 commands = [["bash", "-ceu", "cd tui; cargo clippy --locked -- -D warnings"]]
 
 [checks.tui-secrets]
 kind = "commands"
+cache_tools = [["nix", "--version"], ["moon", "--version"], ["proto", "--version"]]
 commands = [["cargo", "test", "--manifest-path", "tui/Cargo.toml", "--locked", "sudo::tests"]]
 
 # Explicit dependency maintenance; never selected by routine checks.
 [checks.tui-lockfile]
 kind = "commands"
+cache_tools = [["nix", "--version"], ["moon", "--version"], ["proto", "--version"]]
 commands = [["bash", "-ceu", "cargo update --manifest-path tui/Cargo.toml -p nixnas-tui; printf 'CCID_LOCKFILE_BEGIN\\n'; base64 tui/Cargo.lock; printf '\\nCCID_LOCKFILE_END\\n'"]]
+
+# Pre-existing nix checks above preserved verbatim; Crow job wiring appended below.
+
+[render]
+tool_revision = "81ebac8e86e20bc93b69d5e912bbcb0c0d036d58"
+
+[jobs.verify]
+scheduler = "crow"
+checks = ["native", "eval", "list", "all-systems", "matrix-build", "syntax", "configuration", "tui", "tui-secrets"]
+workflow = "repository-jobs"
+command = ["bash", ".ci/run-cached.sh"]

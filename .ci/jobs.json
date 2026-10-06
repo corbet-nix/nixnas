@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "generator": "ccid render v1",
+  "tool_revision": "81ebac8e86e20bc93b69d5e912bbcb0c0d036d58",
+  "manifest_sha256": "87a876f2337aa4be4123ecf00868609e9d4aa27fb1d9af0188babd5e78458b75",
+  "jobs": {
+    "verify": {
+      "job": "verify",
+      "scheduler": "crow",
+      "checks": [
+        "native",
+        "eval",
+        "list",
+        "all-systems",
+        "matrix-build",
+        "syntax",
+        "configuration",
+        "tui",
+        "tui-secrets"
+      ],
+      "workflow": "repository-jobs",
+      "command": [
+        "bash",
+        ".ci/run-cached.sh"
+      ]
+    }
+  }
+}
