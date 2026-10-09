@@ -424,7 +424,7 @@
         "allRefs": true,
         "lastModified": 1786711746,
         "narHash": "sha256-rtGi9ddTHW3BMiV8r5BObVU+VrAwY5XlGtIQ55fy5Lw=",
-        "rev": "a2c48d7020e8311f9aa174bb865500452880f1a7",
+        "rev": "21f5a9ac13be53cfc684f545a7a3374d5b9eb626",
         "type": "git",
         "url": "https://git.corbet.ch/corbet-nix/nixboot-corbet-ch.git"
       },
@@ -445,7 +445,7 @@
         "allRefs": true,
         "lastModified": 1785410351,
         "narHash": "sha256-3zhPu4P4vP/9yFj9duVh+BpZtX/xcyf935R1ZDltFA4=",
-        "rev": "535d7db1fd03207b7742dd20afeadf51e01f1726",
+        "rev": "160485fccf69f5a4ba96896cb90bb3af6e1f2bca",
         "type": "git",
         "url": "https://git.corbet.ch/corbet-nix/nixfs-corbet-ch.git"
       },
@@ -466,7 +466,7 @@
         "allRefs": true,
         "lastModified": 1785472111,
         "narHash": "sha256-ip14+/bto07PKWkZnmi9C6qbd6DZVMkt0DDwgV1b/yY=",
-        "rev": "e17648044b5d53ea0c491a0331c56e51b36f1c9f",
+        "rev": "2374d8c38536b776d687f3066c01c20ccf4c3c82",
         "type": "git",
         "url": "https://git.corbet.ch/corbet-nix/nixluks-corbet-ch.git"
       },
@@ -566,7 +566,7 @@
         "allRefs": true,
         "lastModified": 1785142918,
         "narHash": "sha256-6UO18SdP5eUujsGkEsiksHQ/W/lT4jAh8tI80HeeT2c=",
-        "rev": "20372ba23e7e13e27a2f1f11089ebd6c0accfaac",
+        "rev": "7e2b3de4eada3c4914c0c45222143b411e49d722",
         "type": "git",
         "url": "https://git.corbet.ch/corbet-nix/nixram-corbet-ch.git"
       },
