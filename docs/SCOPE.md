@@ -61,7 +61,7 @@ Under `modules/` (all built + VM-validated unless noted):
 | `boot/image.nix` | Early-boot geometry the appliance must supply; boot stance is delegated to nixboot. |
 | `boot/nixboot.nix` | Bridge from appliance facts to nixboot's boot-owned option surface. |
 | `boot/impermanence.nix` | tmpfs root — only `/nix` + the ESP persist. |
-| `boot/kernel.nix` | Current appliance-local kernel selection; its requirements remain nixnas facts while selection/packaging of the booted kernel migrates to nixboot. |
+| `boot/kernel.nix` | Bridge onto nixkernel (which owns kernel selection): the deprecated `kernel.*`/`zfs.source` aliases and the f2fs kernel floor, supplied from nixfs. |
 | `crypto/recovery-escrow.nix` | break-glass recovery keyslot escrowed to Vaultwarden (hub tool + box status). |
 | `storage/connect.nix` | POST-boot data unlock: `nixnas-unlock` + `nixnas-storage.target` (serial one-passphrase LUKS opens, per-pool ZFS import). Mounting is native. |
 | `appliance/base.nix` | Stable host identity + Tailscale. |
@@ -76,8 +76,8 @@ Under `modules/` (all built + VM-validated unless noted):
 
 **Thin by construction.** The option surface carries NO `compute.*`
 (k3s/GPU/VMs). Nixnas owns appliance/storage geometry, crypto integration,
-the USB store and runtime only. Nixboot owns the booted kernel/initrd and the
-rest of boot; nixdeploy
+the USB store and runtime only. Nixkernel selects the kernel; nixboot owns the
+booted kernel/initrd artifact and the rest of boot; nixdeploy
 owns delivery. Everything else is the operator's plain NixOS.
 
 ## The nixnas ↔ operator boundary (concrete)

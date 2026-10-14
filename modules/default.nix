@@ -11,7 +11,8 @@
 # partially-applies it to the three files below that actually need it (boot/kernel.nix,
 # boot/disk.nix) by calling `import <file> { inherit
 # nixfsCatalogue; }` before those files ever reach the module system, and leaves every other
-# import a plain path exactly as before. The alternative — threading it through as
+# import a plain path exactly as before. `nixkernelModule` (nixkernel's NixOS module) is applied
+# the same way to boot/kernel.nix, which imports it at its own position in this list. The alternative — threading it through as
 # `_module.args.nixfsCatalogue` — puts the name into the one namespace every module composed
 # alongside this one shares. That is exactly the collision this shape exists to rule
 # out by construction: nixvault (a sibling appliance-adjacent flake, also consuming nixfs's
@@ -25,7 +26,7 @@
 # family — a flake must never publish a fact through `_module.args` — is written down once, for
 # every sibling, in nixfs's own README ("Family convention: consuming lib.catalogue ... never
 # through `_module.args`").
-{ nixfsCatalogue }:
+{ nixfsCatalogue, nixkernelModule }:
 {
   imports = [
     ./options.nix
@@ -34,7 +35,7 @@
     ./boot/image.nix # early-boot geometry: initrd-systemd, USB media, data-pool modules
     ./boot/nixboot.nix # boot-stance bridge: nixnas.boot.* -> nixboot (loader/SB/remote-unlock/rollback)
     ./boot/impermanence.nix # tmpfs root; only /nix + ESP persist
-    (import ./boot/kernel.nix { inherit nixfsCatalogue; }) # the tuned CachyOS kernel (nixnas.kernel.*)
+    (import ./boot/kernel.nix { inherit nixfsCatalogue nixkernelModule; }) # nixkernel + the nixnas.kernel.* bridge
 
     ./crypto/recovery-escrow.nix # break-glass recovery keyslot, escrowed to Vaultwarden (hub-side)
 

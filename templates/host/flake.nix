@@ -21,6 +21,9 @@
       url = "github:OWNER/nixnas"; # ← point at upstream or your own fork
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Your CPU, declared once: nixkernel (inside nixnas) picks the kernel level from it and
+    # refuses one the CPU cannot run.
+    nixcpu.url = "git+https://git.corbet.ch/corbet-nix/nixcpu-corbet-ch.git?allRefs=1";
     sops-nix = {
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -37,6 +40,7 @@
       lanzaboote,
       impermanence,
       nixnas,
+      nixcpu,
       sops-nix,
       ...
     }:
@@ -51,9 +55,10 @@
           lanzaboote.nixosModules.lanzaboote
           impermanence.nixosModules.impermanence
           nixnas.nixosModules.nixnas
+          nixcpu.nixosModules.nixcpu
           sops-nix.nixosModules.sops
           ./host.nix
-          # The CachyOS kernel set (pkgs.cachyosKernels); modules/boot/kernel.nix reads it.
+          # The CachyOS kernel set (pkgs.cachyosKernels); nixkernel reads it.
           { nixpkgs.overlays = [ nix-cachyos-kernel.overlays.pinned ]; }
           # Build the throwaway image-builder VM from stable nixpkgs (avoids vmTools breakage).
           {

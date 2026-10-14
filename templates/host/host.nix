@@ -1,7 +1,7 @@
 # Your machine's real values + secrets live HERE, in your private repo.
 # The public nixnas core never references this file.
 #
-# nixnas owns ONLY: boot / crypto / the USB store / kernel packaging.
+# nixnas owns ONLY: boot / crypto / the USB store (the kernel is nixkernel's, composed by nixnas).
 # Everything else — services.k3s, hardware.amdgpu, Samba/NFS, QEMU VMs, apps —
 # is plain NixOS you declare in your own modules ALONGSIDE this import.
 # See docs/SCOPE.md for the exact boundary.
@@ -37,9 +37,6 @@
       "bulk"
     ]; # optional: import these ZFS pools (skip for non-ZFS)
 
-    # Set to your box's CPU micro-architecture for a tuned build; default x86_64-v1 boots anywhere.
-    kernel.march = "x86_64-v3";
-
     # The store's LUKS passphrase is injected by the TUI at image-build time
     # (`--pre-format-files` into the builder VM) — nothing to set here, nothing in the
     # Nix store, and a build without it fails closed.
@@ -74,4 +71,17 @@
   #   ...
 
   system.stateVersion = "25.05";
+
+  # Your CPU (nixcpu). nixkernel takes the best kernel level this CPU runs from it (a Zen 3 /
+  # Ryzen 5000 is x86_64-v3, a Zen 4 x86_64-v4 plus the AVX-512 flags of `zen4`); without it the
+  # appliance keeps the x86_64-v1 build every x86-64 CPU runs. State it, do not guess it:
+  # `lscpu` and /proc/cpuinfo on the box.
+  nixcpu = {
+    enable = true;
+    arch = "x86_64";
+    vendor = "amd";
+    microarch = "x86_64-v3";
+    cores = 8;
+    threads = 16;
+  };
 }

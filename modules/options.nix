@@ -4,7 +4,8 @@
 # DECLARES the API; the implementation modules (boot/crypto/storage/…) READ it.
 # It is FOSS-clean: no literals, only typed options with descriptions.
 #
-# SCOPE: nixnas owns boot / crypto / the USB store / kernel-packaging only.
+# SCOPE: nixnas owns boot / crypto / the USB store only; the kernel is nixkernel's
+# (the `kernel.*` and `zfs.source` options below are deprecated aliases onto it).
 # k3s, GPU, Samba/NFS, the Arch LXC, the Office VM, the apps are NOT nixnas —
 # they are plain NixOS the operator declares in their own repo. See docs/SCOPE.md.
 { config, lib, ... }:
@@ -226,7 +227,9 @@ in
       };
     };
 
-    ## ── Kernel: the CachyOS kernel, tuned (see docs/KERNEL.md) ─────────────
+    ## ── Kernel: deprecated aliases of nixkernel.* (see docs/KERNEL.md) ──────
+    ## The kernel is nixkernel's (corbet-nix/nixkernel, composed by this flake);
+    ## modules/boot/kernel.nix maps these onto it. Set nixkernel.* directly.
     kernel = {
       variant = mkOption {
         type = types.enum [
@@ -236,7 +239,7 @@ in
           "hardened"
         ];
         default = "latest";
-        description = "CachyOS kernel line from the xddxdd/nix-cachyos-kernel flake.";
+        description = "Deprecated alias of `nixkernel.line`: the CachyOS kernel line from the xddxdd/nix-cachyos-kernel flake.";
       };
       march = mkOption {
         type = types.enum [
@@ -245,18 +248,15 @@ in
           "x86_64-v3"
           "x86_64-v4"
           "zen4"
-          "znver3"
-          "native"
         ];
         default = "x86_64-v1";
         description = ''
-          Microarchitecture build target. Default `x86_64-v1` boots anywhere (the safe
-          general-distro default). For a known CPU pick the highest **cache-available** level so
-          the box pulls a pre-built kernel instead of recompiling: the lantian cache carries
-          `x86_64-v3/-v4` and `zen4` (`x86_64-v2` variants are flagged "no binary cache"
-          upstream). A Zen 3 CPU (Ryzen 5000) is `x86_64-v3`; Zen 4 is `zen4`. `znver3`/`native`
-          are NOT pre-built — selecting them forces a from-source kernel build on the box
-          (avoid; kernel.nix errors early if the combo is absent from the pinned set).
+          Deprecated alias of `nixkernel.level` (forced: nixnas never lets nixkernel choose from its
+          preference list). Default `x86_64-v1` boots on every x86-64 CPU. For a known CPU pick the
+          highest cache-available level the CPU runs (Zen 3 / Ryzen 5000 is `x86_64-v3`, Zen 4 is
+          `zen4`); nixkernel refuses a level above `x86_64-v1` unless the host declares its CPU in
+          nixcpu (`nixcpu.microarch`, plus `nixcpu.features` for `zen4`), and a level the source does
+          not offer. `x86_64-v2` builds are published without a binary cache upstream.
         '';
       };
       lto = mkOption {
@@ -266,11 +266,11 @@ in
           "full"
         ];
         default = "thin";
-        description = "Link-time optimisation. `thin` is cheap + measurable; `full` is RAM-heavy for little gain.";
+        description = ''
+          Deprecated alias of `nixkernel.lto` (`none` = false). The source publishes one LTO build
+          per line and level (ThinLTO), so `thin` and `full` select the same kernel.
+        '';
       };
-      # (No cpusched option: the pre-built cachyosKernels variants bake eevdf in; a
-      # scheduler knob here would be a silent no-op. Pick via `variant` if the flake
-      # ever exposes scheduler variants.)
     };
 
     ## ── Network: ONE stack — systemd-networkd from initrd through stage 2 ──
@@ -334,6 +334,7 @@ in
         ];
         default = "cachyos";
         description = ''
+          Deprecated alias of `nixkernel.zfs.cachyos` (`cachyos` = true).
           `cachyos`: the CachyOS ZFS fork that matches `kernel.variant = latest`
           (newer than upstream's cap). `upstream`: stock `zfs_2_4`, which then pins the
           kernel at/under the OpenZFS cap. Safety is structural (rollback + scrub),

@@ -1,85 +1,101 @@
-# nixnas — the CachyOS kernel (tuned), from the xddxdd/nix-cachyos-kernel flake.
+# nixnas — the kernel bridge: nixnas.kernel.* / nixnas.zfs.source -> nixkernel.
 #
-# The host/flake applies `nix-cachyos-kernel.overlays.pinned` (which adds
-# `pkgs.cachyosKernels`); this module just selects the variant from `nixnas.kernel.*`.
-# ZFS (`zfs_cachyos`) is wired with the data pools in a later increment. Failsafe is
-# structural (rollback + scrub/snapshot/backup), not the kernel/ZFS choice — see docs/KERNEL.md.
+# The kernel itself is nixkernel's (corbet-nix/nixkernel): the CachyOS kernel from the
+# xddxdd/nix-cachyos-kernel flake at a CPU level, its matching ZFS, the source's binary cache,
+# the refusal of a level the declared CPU (nixcpu) cannot run, and the kernel floors other
+# domains supply. This file imports that module and translates nixnas's older option surface onto
+# it, nothing more. `nixnas.kernel.{variant,march,lto}` and `nixnas.zfs.source` are kept as thin,
+# deprecated aliases so existing hosts evaluate unchanged; new hosts set `nixkernel.*` directly
+# (a direct `nixkernel.*` definition wins over everything below, which is all `mkDefault`).
 #
-# THE f2fs KERNEL FLOOR — asserted here, not merely documented. docs/STORAGE.md §5 has long
-# argued that the ZFS-driven kernel cap "puts us in the safe zone automatically" for f2fs's
-# release/reserve accounting, and that argument was true, but nothing in this module tree ever
-# actually checked it: a host that disabled ZFS, or overrode `boot.kernelPackages` directly,
-# could silently end up on a kernel below the floor with no build-time signal at all. Now that
-# the floor itself is owned by nixfs (lib/catalogue.nix, filesystems.f2fs.compression --
-# `requiredKernel`, byte-for-byte the same fact nixvault enforces at runtime for its own vault),
-# this module is the right place to turn "should be fine" into a real, unavoidable assertion:
-# `kernelPackages` above is exactly the derivation `boot.kernelPackages` resolves to, its
-# `.kernel.version` is a plain string available at EVAL time (no build needed to read it), and
-# this backend genuinely owns `boot.*` — unlike nixvault, which exports to system-manager too
-# and has no such surface on that backend, hence its own runtime `uname -r` check instead.
-# `nixfsCatalogue` is a plain closure argument, applied by modules/default.nix at import time
-# (never `_module.args` — see that file's header for why: a module-argument name is a GLOBAL
-# namespace shared with anything else composed alongside this one, and nixvault's own,
-# separately-pinned nixfs closed over the exact same argument name, which collided the one time
-# a consumer composed both flakes together. Partial application here means this file's own
-# `nixfsCatalogue` is a value baked in before the module system ever sees this as a module — it
-# never enters `_module.args` at all, so there is nothing left to collide over.
-{ nixfsCatalogue }:
+# The level: a host that sets `kernel.march` gets exactly that level (forced, as always). A host
+# that leaves it unset and declares its CPU in nixcpu gets nixkernel's choice from that CPU, with
+# `x86_64-v1` as the last entry of the preference so a nixnas host stays on a CachyOS kernel. A host
+# with neither keeps the old default, `x86_64-v1`.
+#
+# What the bridge keeps EXACTLY as nixnas hosts always had it, so that moving the mechanism
+# changes no built system:
+#   - nixkernel's fallback entry, post-boot CPU check, THP and initrd AES-NI adjustments stay off
+#     (each is a per-host decision a nixnas host may now opt into through `nixkernel.*`);
+#   - the source's cache is declared as `nix.settings.substituters`/`trusted-public-keys`, the form
+#     nixnas has always used, with the values read from nixkernel's own options, instead of
+#     nixkernel's `extra-substituters` form (`nixkernel.cache.enable` stays off).
+#
+# THE f2fs KERNEL FLOOR. The floor is owned by nixfs (lib/catalogue.nix,
+# filesystems.f2fs.compression.requiredKernel -- the same fact nixvault enforces at runtime for its
+# own vault); nixkernel enforces floors that others supply. f2fs is used under that recipe whenever
+# this host formats its USB store (`usb` mode, always -- modules/boot/disk.nix). A `hot`-mode MAIN's
+# own /nix (modules/store/location.nix) is a separate, operator-chosen filesystem and is
+# deliberately not covered here: it never applies this compression recipe at all.
+#
+# `nixfsCatalogue` and `nixkernelModule` are plain closure arguments, applied by modules/default.nix
+# at import time (never `_module.args` -- see that file's header for why).
+{ nixfsCatalogue, nixkernelModule }:
 {
   config,
   lib,
-  pkgs,
+  options,
   ...
 }:
 let
   cfg = config.nixnas;
-  f2fsRequiredKernel = nixfsCatalogue.filesystems.f2fs.compression.requiredKernel;
-  # f2fs is actually used under this recipe whenever this host formats its USB store
-  # (`usb` mode, always — modules/boot/disk.nix). A `hot`-mode
-  # MAIN's own /nix (modules/store/location.nix) is a separate, operator-chosen filesystem and is
-  # deliberately not covered here — it never applies this compression recipe at all.
   f2fsInUse = cfg.store.location == "usb";
-  # The flake exposes pre-built variants as attributes named
-  #   linuxPackages-cachyos-<variant>[-lto][-<march>]
-  # (eevdf is the default cpusched, baked into every variant).
-  ltoSuffix = lib.optionalString (cfg.kernel.lto != "none") "-lto";
-  marchSuffix = lib.optionalString (cfg.kernel.march != "x86_64-v1") "-${cfg.kernel.march}";
-  kernelAttr = "linuxPackages-cachyos-${cfg.kernel.variant}${ltoSuffix}${marchSuffix}";
-  # The lantian cache pre-builds only SOME (variant × lto × march) combos. If the requested one
-  # is absent, `pkgs.cachyosKernels.${kernelAttr}` throws a cryptic "attribute missing". Fail with
-  # an actionable message instead, and make clear a missing combo would force a from-source kernel
-  # build on the box — which defeats nixnas's pull-from-cache design.
-  kernelPackages =
-    pkgs.cachyosKernels.${kernelAttr} or (throw ''
-      nixnas.kernel: no pre-built CachyOS kernel `${kernelAttr}` in the pinned cachyosKernels set.
-      The lantian binary cache pre-builds only certain (variant × lto × march) combinations; this one
-      is not among them, so nixnas would have to COMPILE the kernel from source on the box — which
-      defeats the "pull the kernel from the cache, never recompile" design (docs/KERNEL.md). Pick a
-      cache-available march for kernel.variant=${cfg.kernel.variant} (commonly x86_64-v3 / x86_64-v4 /
-      zen4; the baseline default is x86_64-v1). NOTE: `x86_64-v2` variants are flagged "no binary
-      cache" upstream, and `znver3`/`native` are NOT pre-built — a Zen 3 CPU (e.g. Ryzen 5000) is
-      x86_64-v3, Zen 4 is zen4.
-    '');
+  userSet = opt: opt.highestPrio < 1500;
+  cpuDeclared = options ? nixcpu && config.nixcpu.enable;
+  aliases = lib.filter (n: userSet options.nixnas.kernel.${n}) [
+    "variant"
+    "march"
+    "lto"
+  ];
 in
 {
+  imports = [ nixkernelModule ];
+
   config = lib.mkIf cfg.enable {
-    boot.kernelPackages = kernelPackages;
-
-    # CachyOS ZFS matches the (>upstream-cap) CachyOS kernel. Set when zfs.source=cachyos;
-    # only actually built once a data pool enables ZFS. Safety is structural (rollback +
-    # scrub), not the source — see docs/KERNEL.md §5.
-    boot.zfs.package = lib.mkIf (cfg.zfs.source == "cachyos") config.boot.kernelPackages.zfs_cachyos;
-
-    # The running system pulls the CachyOS kernel + its updates from the maintainer's cache,
-    # so autoUpgrade never recompiles it on the box.
-    nix.settings.substituters = [ "https://attic.xuyh0120.win/lantian" ];
-    nix.settings.trusted-public-keys = [ "lantian:EeAUQ+W+6r7EtwnmYjeVwx5kOGEBpjlBfPlzGlTNvHc=" ];
-
-    assertions = lib.optional f2fsInUse {
-      assertion = lib.versionAtLeast config.boot.kernelPackages.kernel.version f2fsRequiredKernel;
-      message = ''
-        nixnas: the selected kernel (${config.boot.kernelPackages.kernel.version}, kernel.variant=${cfg.kernel.variant}) is older than the ${f2fsRequiredKernel} floor f2fs's compression release/reserve block accounting needs (nixfs's lib/catalogue.nix, filesystems.f2fs.compression.requiredKernel — see docs/STORAGE.md §5 for the citation trail). This host formats or mounts an f2fs volume under that recipe (store.location = "usb", or a maintained "hot"-mode rescue), so an under-floor kernel would silently mishandle the release pass. Pick a newer kernel.variant/march, or point nixnas.kernel at a kernel that already satisfies this floor.
-      '';
+    nixkernel = {
+      enable = lib.mkDefault true;
+      line = lib.mkDefault cfg.kernel.variant;
+      lto = lib.mkDefault (cfg.kernel.lto != "none");
+      preference = lib.mkDefault [
+        "znver5"
+        "zen4"
+        "x86_64-v4"
+        "x86_64-v3"
+        "x86_64-v1"
+      ];
+      level = lib.mkIf (userSet options.nixnas.kernel.march || !cpuDeclared) (
+        lib.mkDefault cfg.kernel.march
+      );
+      zfs.cachyos = lib.mkDefault (cfg.zfs.source == "cachyos");
+      fallback.enable = lib.mkDefault false;
+      verify.enable = lib.mkDefault false;
+      transparentHugepage = lib.mkDefault null;
+      initrdAesni = lib.mkDefault false;
+      cache.enable = lib.mkDefault false;
+      floors = lib.mkIf f2fsInUse {
+        f2fs-compression = {
+          version = nixfsCatalogue.filesystems.f2fs.compression.requiredKernel;
+          reason = ''
+            f2fs's compression release/reserve block accounting (nixfs's lib/catalogue.nix,
+            filesystems.f2fs.compression.requiredKernel; docs/STORAGE.md §5) -- this nixnas host formats
+            or mounts its f2fs store under that recipe (store.location = "usb"), so an under-floor kernel
+            would silently mishandle the release pass'';
+        };
+      };
     };
+
+    # The running system pulls the CachyOS kernel + its updates from the source's cache, so
+    # autoUpgrade never recompiles it on the box (see the header for why this form).
+    nix.settings.substituters = lib.mkIf (!config.nixkernel.cache.enable) [
+      config.nixkernel.cache.substituter
+    ];
+    nix.settings.trusted-public-keys = lib.mkIf (!config.nixkernel.cache.enable) [
+      config.nixkernel.cache.publicKey
+    ];
+
+    warnings =
+      lib.optional (aliases != [ ])
+        "nixnas.kernel.{${lib.concatStringsSep "," aliases}} are deprecated aliases of nixkernel.{line,level,lto}; set nixkernel.* directly (docs/KERNEL.md)."
+      ++ lib.optional (userSet options.nixnas.zfs.source) "nixnas.zfs.source is a deprecated alias of nixkernel.zfs.cachyos; set that directly (docs/KERNEL.md).";
   };
 }

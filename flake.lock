@@ -455,6 +455,28 @@
         "url": "https://git.corbet.ch/corbet-nix/nixfs-corbet-ch.git"
       }
     },
+    "nixkernel": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "allRefs": true,
+        "lastModified": 1791961810,
+        "narHash": "sha256-ixW7cw9EivKUhbAT6/J/wr55dKZRIRhcl4ENXda/HsE=",
+        "ref": "refs/heads/main",
+        "rev": "3edb9c29eb3be322c348a8d11d745e1052a5f799",
+        "revCount": 1,
+        "type": "git",
+        "url": "https://git.corbet.ch/corbet-nix/nixkernel.git"
+      },
+      "original": {
+        "allRefs": true,
+        "type": "git",
+        "url": "https://git.corbet.ch/corbet-nix/nixkernel.git"
+      }
+    },
     "nixluks": {
       "inputs": {
         "nixpkgs": [
@@ -697,6 +719,7 @@
         "nix-cachyos-kernel": "nix-cachyos-kernel",
         "nixboot": "nixboot",
         "nixfs": "nixfs",
+        "nixkernel": "nixkernel",
         "nixluks": "nixluks",
         "nixpkgs": "nixpkgs_3",
         "nixpkgs-stable": "nixpkgs-stable",

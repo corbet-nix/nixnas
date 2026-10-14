@@ -8,7 +8,7 @@ and secrets live in a SEPARATE PRIVATE repo that imports nixnas as a flake input
 # ── PUBLIC: github.com/<you>/nixnas ─────────────────────────────────
 nixnas/
 ├── flake.nix                 # inputs: nixpkgs (unstable) + nixpkgs-stable (image-builder VM),
-│                             #   disko, lanzaboote, nix-cachyos-kernel — NO private input
+│                             #   disko, lanzaboote, nix-cachyos-kernel, nixkernel — NO private input
 ├── flake.lock
 ├── LICENSE                   # Apache-2.0
 ├── README.md
@@ -21,7 +21,7 @@ nixnas/
 │   │   ├── disk.nix           # disko GPT on the stick: ESP + LUKS2 f2fs-zstd:22 store; tmpfs root
 │   │   ├── image.nix          # UEFI + systemd-initrd glue, serial console, initrd modules
 │   │   ├── impermanence.nix   # tmpfs root — only /nix + the ESP persist (RAM-resident, not copytoram)
-│   │   ├── kernel.nix         # the CachyOS kernel (pkgs.cachyosKernels) + zfs_cachyos + lantian cache
+│   │   ├── kernel.nix         # imports nixkernel; bridge from nixnas.kernel.* + the f2fs kernel floor
 │   │   └── nixboot.nix        # bridge: appliance facts -> nixboot-owned boot stance
 │   ├── crypto/
 │   │   └── recovery-escrow.nix # break-glass recovery keyslot → Vaultwarden (hub tool + box status)

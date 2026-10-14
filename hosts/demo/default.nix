@@ -29,9 +29,9 @@
     # boot; no plaintext key or TPM-backed disk key exists. The first unlock therefore happens
     # at the machine (monitor by default, serial/IPMI-SOL in CI).
 
-    # Reference-box kernel tuning (a generic adopter would leave march at the x86_64-v1
-    # default; we build for a known x86-64-v3 CPU). variant=latest, lto=thin, eevdf are defaults.
-    kernel.march = "x86_64-v3";
+    # No kernel level here: the demo declares no CPU (nixcpu), so nixkernel keeps the x86_64-v1
+    # CachyOS build every x86-64 CPU runs -- what a demo booted on arbitrary CI hardware needs.
+    # A level above it is refused at evaluation without a declared CPU.
 
     boot.secureBoot.enable = true;
     # QEMU's virtual boot chain advertises an OptionROM in the TPM event log. The demo test

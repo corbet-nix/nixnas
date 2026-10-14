@@ -14,7 +14,19 @@
 # nixnas only unlocks/imports; it never creates/formats/destroys anything.
 { lib, config, ... }:
 {
-  ## ── nixnas: the appliance mechanism (boot / crypto / store / kernel) ──────────
+  ## ── The CPU (nixcpu): nixkernel picks the kernel level from it ──────────────
+  ## Compose nixcpu.nixosModules.nixcpu next to nixnas. Without it the appliance keeps the
+  ## x86_64-v1 kernel build every x86-64 CPU runs; a level above that needs a declared CPU.
+  nixcpu = {
+    enable = true;
+    arch = "x86_64";
+    vendor = "amd";
+    microarch = "x86_64-v3"; # your CPU's psABI level (Zen 3 / Ryzen 5000)
+    cores = 8;
+    threads = 16;
+  };
+
+  ## ── nixnas: the appliance mechanism (boot / crypto / store) ───────────────────
   nixnas = {
     enable = true;
     hostName = "nas";
@@ -23,7 +35,6 @@
     boot.usb.device = "/dev/disk/by-id/usb-Your_Stick_…"; # the ONLY device nixnas partitions
     boot.secureBoot.enable = true;
     # TPM protects only the initrd-SSH identity; every LUKS volume still requires a passphrase.
-    kernel.march = "x86_64-v3"; # your CPU's baseline
     tailscale.enable = true;
     persist.overlayClients = [ "tailscale" ]; # add other overlay/mesh clients (e.g. netbird) the same way
     autoUpgrade.flake = "github:you/nas-config#nas";

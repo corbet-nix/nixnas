@@ -13,6 +13,15 @@
     # our nixpkgs — the pinned kernels are built against its own lock, which is what the
     # lantian cache was built for. See docs/KERNEL.md.
     nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
+    # nixkernel — the kernel domain: which CachyOS kernel (line, CPU level, LTO) and ZFS this
+    # appliance boots, refused at evaluation when the declared CPU (nixcpu) cannot run it, plus the
+    # kernel floors other domains supply (nixfs's f2fs floor). It reads the kernel set from
+    # `pkgs.cachyosKernels`, which the overlay of the input above adds. modules/boot/kernel.nix
+    # bridges `nixnas.kernel.*` onto it. Same mechanism-lives-in-its-own-flake split as nixram/nixboot.
+    nixkernel = {
+      url = "git+https://git.corbet.ch/corbet-nix/nixkernel.git?allRefs=1";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     disko = {
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -93,6 +102,7 @@
       nixboot,
       nixluks,
       nixfs,
+      nixkernel,
       ...
     }:
     let
@@ -160,7 +170,10 @@
         # host from `nixosModules.nixnas` still never has to know nixfs exists, let alone follow
         # it themselves, exactly as before.
         imports = [
-          (import ./modules { nixfsCatalogue = nixfs.lib.catalogue; })
+          (import ./modules {
+            nixfsCatalogue = nixfs.lib.catalogue;
+            nixkernelModule = nixkernel.nixosModules.nixkernel;
+          })
           nixram.nixosModules.nixram
           # Both files of nixboot's own module (nixboot.nix + extra-entries.nix, bundled as
           # one nixosModules.nixboot). `nixboot.enable = true` on every nixnas host

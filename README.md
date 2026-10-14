@@ -136,7 +136,7 @@ built and booted in QEMU/OVMF/swtpm (`test/`), the TPM-sealed initrd-SSH host ke
 survive a genuine power cycle, a wrong TPM must fail closed (`--tamper`), and the hot-mode
 external-store boot must reach login from a single operator key entry:
 
-- ✅ CachyOS kernel (x86-64-v3 + ThinLTO, `zfs_cachyos`) + impermanence (tmpfs root) +
+- ✅ CachyOS kernel via [nixkernel](https://git.corbet.ch/corbet-nix/nixkernel) (CPU level from nixcpu, ThinLTO, `zfs_cachyos`) + impermanence (tmpfs root) +
   the LUKS2 **f2fs zstd:22** store, all from one disko-built image.
 - ✅ **Secure Boot** via lanzaboote (operator-owned keys, signed UKIs).
 - ✅ **Passphrase-only disk unlock** on every boot; TPM never receives a LUKS keyslot.
