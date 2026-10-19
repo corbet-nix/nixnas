@@ -485,7 +485,9 @@ in
             underneath, which would be empty or stale (and garbage collection would then delete
             live store paths). A native ZFS mountpoint would not do: `zfs-mount` runs after the
             initrd, and a failure there lets Nix start on whatever is underneath.
-            `null`: the database stays a plain directory of `/nix`.
+            The directory under the mount must be empty and immutable (`chattr +i`), so that a boot
+            without the mount (an older generation) cannot create a database there; see
+            `modules/store/location.nix`. `null`: the database stays a plain directory of `/nix`.
           '';
         };
       };

@@ -234,6 +234,13 @@ in
         # systemd orders the nested mount after /sysroot/nix, and the pool's initrd import is ordered
         # before every neededForBoot mount of that pool. neededForBoot, never a native mountpoint: a
         # failed mount must stop the boot instead of letting Nix open the directory underneath.
+        #
+        # The directory UNDER the mount must stay empty and immutable (`chattr +i` on the empty
+        # /nix/var/nix/db of the parent dataset, set once before the first mount). A boot that does
+        # not mount the dataset (an older generation, from before this option) then finds a directory
+        # in which nothing can be created: Nix fails loudly instead of creating a fresh empty
+        # database, and no garbage collection can run against that. Manual recovery from such a boot:
+        #   mount -t zfs <store.hot.db> /nix/var/nix/db && systemctl restart nix-daemon.socket nix-daemon.service
         fileSystems."/nix/var/nix/db" = lib.mkIf (hot.db != null) (
           {
             device = hot.db;
