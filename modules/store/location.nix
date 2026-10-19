@@ -96,6 +96,10 @@ in
             '';
           }
           {
+            assertion = hot.db == null || (hot.fsType == "zfs" && poolOf hot.db null == hotPool);
+            message = "nixnas.store.hot.db (${toString hot.db}) must be a ZFS dataset in the pool of store.hot.device (${hotPool}), which the initrd imports before /nix.";
+          }
+          {
             assertion = hot.unlock != { };
             message = "hot mode requires nixnas.store.hot.unlock — the LUKS members the initrd opens with YOUR key.";
           }
@@ -225,6 +229,21 @@ in
         // lib.optionalAttrs (hot.fsType == "zfs" && hot.zfsMountpoint == "property") {
           options = [ "zfsutil" ];
         };
+
+        # The Nix database on its own dataset (`store.hot.db`), mounted in stage-1 right after /nix:
+        # systemd orders the nested mount after /sysroot/nix, and the pool's initrd import is ordered
+        # before every neededForBoot mount of that pool. neededForBoot, never a native mountpoint: a
+        # failed mount must stop the boot instead of letting Nix open the directory underneath.
+        fileSystems."/nix/var/nix/db" = lib.mkIf (hot.db != null) (
+          {
+            device = hot.db;
+            fsType = hot.fsType;
+            neededForBoot = true;
+          }
+          // lib.optionalAttrs (hot.zfsMountpoint == "property") {
+            options = [ "zfsutil" ];
+          }
+        );
 
         # ── ONE key, ALL storage — the nixnas unlock algorithm, opened by NIXLUKS in the
         # INITRD ─────────────────────────────────────────────────────────────────────────────

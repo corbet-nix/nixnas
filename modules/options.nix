@@ -471,6 +471,23 @@ in
           example = "hot";
           description = "For `fsType = \"zfs\"`: the pool the initrd imports (via /dev/mapper) before mounting `store.hot.device`.";
         };
+        db = mkOption {
+          type = types.nullOr types.str;
+          default = null;
+          example = "hot/nixnas/nix/db";
+          description = ''
+            For `fsType = "zfs"`: a dataset of the same pool for the Nix database,
+            `/nix/var/nix/db`, mounted by the initrd right after `/nix` (neededForBoot) with the
+            same mount shape (`zfsMountpoint`). The database is a SQLite file of 4 KiB pages
+            that the daemon reads before every build; on a store dataset with large records
+            every random page read decompresses a whole record, so give this dataset a small
+            `recordsize` (16K). A failed mount stops the boot: Nix never runs on the directory
+            underneath, which would be empty or stale (and garbage collection would then delete
+            live store paths). A native ZFS mountpoint would not do: `zfs-mount` runs after the
+            initrd, and a failure there lets Nix start on whatever is underneath.
+            `null`: the database stays a plain directory of `/nix`.
+          '';
+        };
       };
       root = {
         device = mkOption {
