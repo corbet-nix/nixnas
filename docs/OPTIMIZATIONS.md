@@ -39,8 +39,10 @@ never let an impermanence misconfig silently start persisting onto them.
 
 ## 2. Faster boot
 
-- ⬢ `boot.initrd.systemd.enable = true;` — parallel, dependency-ordered initrd; also the
-  supported path for the remote passphrase agent + lanzaboote. (`modules/boot/image.nix`)
+- ⬢ **systemd initrd** — parallel, dependency-ordered initrd; also the supported path for the
+  remote passphrase agent + lanzaboote. The module still sets `boot.initrd.systemd.enable = true`
+  while that option exists, and drops the definition once nixpkgs removes it (the systemd initrd
+  is then the only one). (`modules/boot/image.nix`)
 - ◇ `boot.kernelParams = [ "quiet" "loglevel=3" "udev.log_level=3" "rd.udev.log_level=3" ];`
   `boot.consoleLogLevel = 3;` — kill console/serial log I/O (slow on a VT, dominates on serial).
   DEFERRED while the appliance is in its bring-up phase: serial output is the debugging channel

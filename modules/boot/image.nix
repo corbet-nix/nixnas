@@ -11,9 +11,21 @@
 # DATA POOLS before any root filesystem exists (`nixnas.boot.usb.*` geometry stays with the disk-
 # layout tool that owns it — never boot's business, since a disk-layout tool's own numbers are
 # not a mechanism any other host could reuse verbatim).
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  options,
+  ...
+}:
 let
   cfg = config.nixnas;
+  # nixpkgs removed `boot.initrd.systemd.enable` (scripted initrd is gone; the systemd initrd
+  # is the only one). A removed option is declared `visible = false` with a throwing `apply`,
+  # so define it ONLY while it still exists, and read `visible` (a plain bool) — never the
+  # option's value, which would force that `apply`. `options` never depends on `config`, so
+  # this cannot recurse. On newer nixpkgs the systemd initrd is unconditional, so the
+  # definition is simply dropped; on older nixpkgs it still selects the systemd initrd.
+  initrdSystemdOptionExists = options.boot.initrd.systemd.enable.visible or true;
 in
 {
   config = lib.mkIf cfg.enable {
@@ -22,7 +34,9 @@ in
     # DELIBERATELY NOT ported here... if a host's own crypto/appliance config needs systemd in
     # the initrd, that host sets it itself, the same way it will declare its own LUKS members
     # itself" — this appliance is exactly that host).
-    boot.initrd.systemd.enable = true;
+    boot.initrd.systemd = lib.optionalAttrs initrdSystemdOptionExists {
+      enable = true;
+    };
 
     # Finding the USB boot stick itself is nixboot's mechanism (`nixboot.media.usb.enable`,
     # deliberately independent of `nixboot.enable` — nixnas never turns that on, see

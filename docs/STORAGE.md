@@ -185,7 +185,8 @@ a slow kernel compile); it is proven where it matters — **at runtime in the bu
 compressed-block counts, and a store that mounted without zstd support would fail it loudly.
 
 **Coexistence:** f2fs goes in the **initrd** (`boot.initrd.kernelModules = [ "f2fs" ]`,
-`boot.initrd.systemd.enable`); the operator's **ZFS pools stay out of stage 1** (imported in
+and the systemd initrd — set through `boot.initrd.systemd.enable` only while that option still
+exists); the operator's **ZFS pools stay out of stage 1** (imported in
 stage 2, never `neededForBoot`) — keeping the initrd small (faster boot) and the out-of-tree ZFS
 module off the critical boot path. ZFS sets the kernel's *upper* bound, f2fs the *lower* feature
 bound; the default 6.18 sits comfortably between.
