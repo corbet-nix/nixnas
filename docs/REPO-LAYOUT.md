@@ -33,7 +33,6 @@ nixnas/
 │       ├── identity.nix       # machine-id + SSH host key + persist.overlayClients state on /nix/persist
 │       ├── persist-enforce.nix # build-time gate: every StateDirectory service persisted or explicitlyEphemeral
 │       ├── ssh.nix            # headless admin sshd (key-only root)
-│       ├── auto-upgrade.nix   # deprecated trigger overlap; delivery migrates to nixdeploy
 │       ├── switch.nix         # deprecated activation overlap; migrates to nixdeploy outcomes
 │       └── optimizations.nix  # appliance defaults: journald→RAM, no disk swap, store.preload;
 │                              #   memory subsystem delegated to nixram (nixram.*)
@@ -81,7 +80,6 @@ nixnas-config/
     storage.unlock.tank0           = "/dev/disk/by-id/ata-…";      # serials, private
     boot.secureBoot.enable = true;                       # + keysSops for a stable SB identity
     boot.remoteUnlock.enable = true;                     # TPM-gated SSH; false means console/IPMI only
-    autoUpgrade.flake      = "github:you/nas-config#nas";
     # all BEHAVIOUR comes from the public module; only DATA lives here.
     # k3s / GPU / Samba / VMs are plain NixOS you add ALONGSIDE — NOT nixnas.* (see SCOPE.md).
   };

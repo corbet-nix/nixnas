@@ -31,7 +31,7 @@ never let an impermanence misconfig silently start persisting onto them.
 - ⬢ `documentation.enable = false; documentation.nixos.enable = false;` — smaller closures →
   fewer bytes written per upgrade (longevity + density).
 - ◯ `nix.gc.automatic = true; nix.gc.options = "--delete-older-than 14d";` +
-  `nix.settings.min-free`/`max-free` — bound store size and auto-trim *during* autoUpgrade so a
+  `nix.settings.min-free`/`max-free` — bound store size and auto-trim *during* an update so a
   near-full 8 GB stick can't wedge the upgrade. Retention is operator policy.
 - ⬢ **Avoid inline `nix.settings.auto-optimise-store`** — the hardlink-dedup pass adds write
   churn on every store mutation; run `nix-store --optimise` deliberately (post-build, before the
@@ -108,7 +108,7 @@ Set on `fileSystems."/nix".options` alongside the fixed `compress_algorithm=zstd
 ## 5. RAM: compressed store-in-RAM, zram, build placement (the slow-stick answer)
 
 - ◯ **Substitute what a cache already has:** `nix.settings.substituters = [ "<your cache>" ];`
-  so `system.autoUpgrade` *downloads* prebuilt, signed closures where they exist — then the only
+  so an update *downloads* prebuilt, signed closures where they exist — then the only
   `/nix` writes are the new closure itself, no build intermediates hammering the slow flash, and
   no transient-ENOSPC mid-build (STORAGE.md §6 footgun 5). Note the frame from ARCHITECTURE §4:
   nixnas targets boxes strong enough to build themselves (a nixnas box is typically the *hub*

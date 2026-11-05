@@ -17,7 +17,7 @@ in
 {
   config = lib.mkIf cfg.enable {
     # ── f2fs compression release pass, ongoing case (modules/lib/f2fs-release-cblocks.nix):
-    #    LOCAL builds (auto-upgrade's `nixos-rebuild`) run on this box's OWN nix-daemon, so
+    #    LOCAL builds (an on-box `nixos-rebuild`) run on this box's OWN nix-daemon, so
     #    Nix's post-build-hook fires per new output — no full-store rescan needed here, unlike
     #    the image-build (disk.nix) call site, which this hook can never see. usb-mode only: a
     #    hot-mode MAIN's /nix is never f2fs.

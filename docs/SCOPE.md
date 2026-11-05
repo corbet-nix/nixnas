@@ -68,11 +68,10 @@ Under `modules/` (all built + VM-validated unless noted):
 | `appliance/identity.nix` | **`usb` mode only.** machine-id, the running SSH host key, `persist.overlayClients` (tailscale, netbird, …) state — persisted on the encrypted stick (`/nix/persist`). Inert in `hot` mode: its MAIN has an ordinary persistent root, so nothing needs routing around a tmpfs one. |
 | `appliance/persist-enforce.nix` | **`usb` mode only.** Build-time gate: every `StateDirectory`-bearing systemd service must be persisted (any `fileSystems` entry) or listed in `persist.explicitlyEphemeral` — else the build fails. Inert in `hot` mode (nothing to enforce against a real root). |
 | `appliance/ssh.nix` | Headless admin sshd (key-only root). |
-| `appliance/auto-upgrade.nix` | Deprecated self-update trigger overlap; functional until removed in favor of nixdeploy. |
 | `appliance/switch.nix` | Current activation wrapper; functional, marked for migration to nixdeploy outcomes. |
 | `appliance/optimizations.nix` | Appliance defaults: journald→RAM, no disk swap, store.preload. Composes **nixram** for the memory subsystem (zram/zswap/vm sysctls/oomd) — each host declares `nixram.level`. |
 
-**Option surface (`nixnas.*`):** `enable`, `hostName`, `admin.authorizedKeys`, `boot.{tries,keepGenerations,secureBoot,remoteUnlock,usb}`, `kernel.*`, `crypto.recovery`, `zfs.source`, `store.{preload,persistLogs,extraPackages}`, `storage.{unlock,zfsPools}`, `persist.{overlayClients,explicitlyEphemeral}`, `tailscale`, `autoUpgrade`. Mounting itself is native NixOS (`fileSystems`, `boot.zfs`), not a nixnas option.
+**Option surface (`nixnas.*`):** `enable`, `hostName`, `admin.authorizedKeys`, `boot.{tries,keepGenerations,secureBoot,remoteUnlock,usb}`, `kernel.*`, `crypto.recovery`, `zfs.source`, `store.{preload,persistLogs,extraPackages}`, `storage.{unlock,zfsPools}`, `persist.{overlayClients,explicitlyEphemeral}`, `tailscale`. Mounting itself is native NixOS (`fileSystems`, `boot.zfs`), not a nixnas option.
 
 **Thin by construction.** The option surface carries NO `compute.*`
 (k3s/GPU/VMs). Nixnas owns appliance/storage geometry, crypto integration,

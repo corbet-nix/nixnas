@@ -49,7 +49,6 @@
     ./appliance/persist-enforce.nix # build-time gate: every StateDirectory-bearing service must be persisted or explicitlyEphemeral
     ./appliance/ssh.nix # headless admin sshd (key-only root)
     ./appliance/auth.nix # console login: root (+ optional admin user) by the ONE store passphrase
-    ./appliance/auto-upgrade.nix # self-update: stage-only, never self-reboot
     ./appliance/optimizations.nix # ⬢ appliance defaults: journald→RAM, no disk swap, store.preload.
     #   The memory subsystem itself (zram/zswap/vm sysctls/oomd) is
     #   nixram's — composed in flake.nix, enabled here, values there.

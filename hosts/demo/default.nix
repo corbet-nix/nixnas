@@ -85,9 +85,6 @@
     # inconsequential — a deliberate, checked opt-in, not a default.
     persist.explicitlyEphemeral = [ "linger-users" ];
 
-    # DEMO placeholder so the demo exercises the self-update wiring (never pulled here).
-    # A real host points this at its own flake; private flakes add pull auth.
-    autoUpgrade.flake = "github:DEMO/nas-config#demo";
   };
 
   # Console login for the test VM, via the product auth model (modules/appliance/auth.nix):

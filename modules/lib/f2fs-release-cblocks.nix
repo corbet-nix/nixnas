@@ -18,7 +18,7 @@
 #   1. Image build (modules/boot/disk.nix, an activationScript): covers gen-1, written once
 #      by the disko installer inside the builder VM.
 #   2. Ongoing local rebuilds (modules/appliance/optimizations.nix, nix.extraOptions
-#      post-build-hook): auto-upgrade's `system.autoUpgrade` runs as a LOCAL build on the
+#      post-build-hook): an on-box `nixos-rebuild` runs as a LOCAL build on the
 #      box's own daemon, so Nix's post-build-hook fires per new path automatically — no
 #      explicit call needed there, just this registration.
 # The hot-mode MAIN is explicitly OUT of scope: its /nix lives on the operator's own pool

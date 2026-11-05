@@ -46,8 +46,6 @@
     # the data pools unlock — list any other overlay/mesh-VPN client the same way.
     persist.overlayClients = [ "tailscale" ];
 
-    # The flake this box self-updates from. Private flakes need pull auth (deploy key / netrc).
-    autoUpgrade.flake = "github:you/nas-config#nas";
   };
 
   # ── Everything below is PLAIN NixOS — nixnas does not reinvent it ──────────────

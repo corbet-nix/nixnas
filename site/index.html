@@ -138,8 +138,8 @@ box login: _</code></pre>
         <p>The whole appliance is your git-versioned NixOS. Every past generation stays bootable as its own signed UKI; the bootloader menu is the guaranteed rollback, with boot-counting on top.</p>
       </div>
       <div class="feature">
-        <h3>Self-update, never self-reboots</h3>
-        <p><code>autoUpgrade</code> stages the next generation and stops &mdash; it activates on your next operator-unlocked reboot, so a headless box is never abandoned at a passphrase prompt.</p>
+        <h3>Delivered updates, never self-reboots</h3>
+        <p>Updates arrive through a nixdeploy receiver composed alongside nixnas. Nothing in nixnas reboots the box, so a headless box is never abandoned at a passphrase prompt.</p>
       </div>
       <div class="feature">
         <h3>Bring your own storage</h3>

@@ -1,8 +1,8 @@
 //! nixnas — a full-screen guided TUI to configure, build, and flash a nixnas USB stick.
 //!
-//! Deliberately narrow scope: it does NOT do updates. A running nixnas updates itself
-//! the Nix way (system.autoUpgrade builds a new generation; the bootloader keeps the
-//! previous ones for rollback). This tool only PROVISIONS a fresh stick: edit the TUI
+//! Deliberately narrow scope: it does NOT do updates. A running nixnas receives them
+//! through a nixdeploy receiver (the bootloader keeps the previous generations for
+//! rollback). This tool only PROVISIONS a fresh stick: edit the TUI
 //! config -> build the personalised image LOCALLY -> optionally back the current
 //! stick up -> overwrite it. The MACHINE's configuration is Nix, in the operator's
 //! flake — the TUI config only says where that flake is and how to build/flash it.

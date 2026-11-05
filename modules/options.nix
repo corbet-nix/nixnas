@@ -704,34 +704,5 @@ in
         '';
       };
     };
-
-    ## ── Self-update (autoUpgrade) ─────────────────────────────────────────
-    autoUpgrade = {
-      enable = mkOption {
-        type = types.bool;
-        default = true;
-        description = ''
-          Let the box self-update from `autoUpgrade.flake` (no effect until that is set).
-          It STAGES a new generation for the next boot — it never reboots itself (see
-          `flake`). Updating the appliance = committing to the operator's flake.
-        '';
-      };
-      flake = mkOption {
-        type = types.nullOr types.str;
-        default = null;
-        example = "github:you/nas-config#nas";
-        description = ''
-          The operator's flake (their config that `imports = [ nixnas ]`). Null = no
-          self-update. Private flakes need pull auth supplied by the operator (for example a
-          deploy key or netrc). This deprecated pull path remains functional only for
-          compatibility while authenticated artifact delivery moves to nixdeploy.
-        '';
-      };
-      schedule = mkOption {
-        type = types.str;
-        default = "04:40";
-        description = "systemd `OnCalendar` schedule for the self-update check.";
-      };
-    };
   };
 }

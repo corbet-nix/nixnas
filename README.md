@@ -6,10 +6,11 @@ runtime, storage layout and non-boot payload. Nixboot owns the booted
 kernel/initrd artifact and everything from firmware to `switch-root`. Nixdeploy owns every delivery path,
 including updates, activation outcomes, rescue materialisation and rollback.
 
-The current source still includes a local flash path, `autoUpgrade`, and
-`nixnas-switch`. Those are deprecated
-ownership overlaps to remove as consumers migrate to nixdeploy, not evidence
-that the boundary above is already fully realised.
+The current source still includes a local flash path and `nixnas-switch`.
+Those are deprecated ownership overlaps to remove as consumers migrate to
+nixdeploy, not evidence that the boundary above is already fully realised. The
+earlier pull-based self-update (`autoUpgrade`) was removed on 2026-11-05: a
+box receives updates through a nixdeploy receiver composed alongside nixnas.
 
 **Two store locations** (`nixnas.store.location` — [`docs/HOT-MODE.md`](docs/HOT-MODE.md)):
 
@@ -149,8 +150,6 @@ external-store boot must reach login from a single operator key entry:
   live on the encrypted store, so the box is trustably reachable before any data unlock.
 - ✅ **Rollback** — bounded kept generations + the bootloader menu (guaranteed), plus
   boot-counting (lanzaboote writes/counts the entry down).
-- ✅ **Current self-update implementation** — `autoUpgrade`, stage-only, never
-  self-reboots. It is marked for migration because nixdeploy is the delivery owner.
 - ✅ **Hot mode** (`store.location = "hot"`) — the MAIN system boots with `/nix` on an
   external, operator-key-unlocked LUKS device: the initrd asks for YOUR key and proceeds
   only then (CI-proven in QEMU, including the serialised single-entry unlock — two LUKS

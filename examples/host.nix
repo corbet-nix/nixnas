@@ -37,7 +37,6 @@
     # TPM protects only the initrd-SSH identity; every LUKS volume still requires a passphrase.
     tailscale.enable = true;
     persist.overlayClients = [ "tailscale" ]; # add other overlay/mesh clients (e.g. netbird) the same way
-    autoUpgrade.flake = "github:you/nas-config#nas";
 
     # The store's LUKS passphrase is injected by the TUI at image-build time
     # (--pre-format-files); leaving this at null is the fail-closed real-host setup.

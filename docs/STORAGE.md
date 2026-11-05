@@ -198,7 +198,7 @@ bound; the default 6.18 sits comfortably between.
 | 2 | gen-1 seeded **uncompressed** (can't be fixed later) | seed through a zstd mount via **disko**; never `image.repart`/`sload`; verify `get_cblocks` pre-flash |
 | 3 | Nix DB on the compressed FS → slow + release-could-write-block it | `nocompress_extension=sqlite`; release `find` scoped to `/nix/store`, never `/nix/var` |
 | 4 | unbootable on bad mount/module config | explicit `fsType="f2fs"`, `-O extra_attr,compression`, initrd `f2fs`+`crc32`, assert `F2FS_FS_ZSTD=y`, QEMU-validate |
-| 5 | transient ENOSPC during on-box autoUpgrade on the tiny LFS | GC before update, keep headroom, keep default overprovisioning, prefer building **off-box** + `nix copy` finished closures |
+| 5 | transient ENOSPC during an on-box rebuild on the tiny LFS | GC before update, keep headroom, keep default overprovisioning, prefer building **off-box** + `nix copy` finished closures |
 | 6 | GC broken on pre-5.14 kernel (released = immutable) | **asserted**, not just documented: `modules/boot/kernel.nix` fails the build below the ≥ 6.12 floor (nixfs's `filesystems.f2fs.compression.requiredKernel`); never GC/optimise the released store from a pre-5.14 rescue kernel |
 | 7 | in-place repair of a released path fails `-EIO` | repair = delete + re-substitute, never `--repair` in place |
 | 8 | no data integrity on incompressible blobs (compress_chksum covers only compressed clusters; LUKS-XTS adds none) | rely on Nix re-substitution by hash; optional future dm-integrity below LUKS |

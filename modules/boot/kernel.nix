@@ -85,7 +85,7 @@ in
     };
 
     # The running system pulls the CachyOS kernel + its updates from the source's cache, so
-    # autoUpgrade never recompiles it on the box (see the header for why this form).
+    # an update never recompiles it on the box (see the header for why this form).
     nix.settings.substituters = lib.mkIf (!config.nixkernel.cache.enable) [
       config.nixkernel.cache.substituter
     ];
