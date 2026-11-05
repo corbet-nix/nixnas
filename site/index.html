@@ -56,7 +56,7 @@
   <div class="hero-content">
     <h1>nixnas</h1>
     <p class="tagline">Your declarative NixOS &mdash; secure, RAM-resident, on a USB stick</p>
-    <p class="subtitle">nixnas packages <em>your own</em> NixOS config into a USB-bootable appliance: it runs from RAM, locks the boot chain end to end, self-updates with rollback, and connects to the storage you already have. You bring the declarative config &mdash; a local TUI writes your signed image.</p>
+    <p class="subtitle">nixnas packages <em>your own</em> NixOS config into a USB-bootable appliance: it runs from RAM, locks the boot chain end to end, keeps every generation for rollback, and connects to the storage you already have. You bring the declarative config &mdash; a local TUI writes your signed image.</p>
     <div class="cta">
       <a href="https://github.com/corbet-nix/nixnas" class="btn btn-primary">View on GitHub</a>
       <a href="#how" class="btn btn-secondary">How it works</a>
@@ -115,7 +115,7 @@ box login: _</code></pre>
     <div class="feature-grid">
       <div class="feature">
         <h3>Boot a Nix from USB, into RAM</h3>
-        <p>From an 8&nbsp;GB stick up. The root is a tmpfs (impermanence); only <code>/nix</code> and the ESP persist, and the closure is warmed into a compressed page cache &mdash; run-from-RAM without <code>copytoram</code>, self-update intact.</p>
+        <p>From an 8&nbsp;GB stick up. The root is a tmpfs (impermanence); only <code>/nix</code> and the ESP persist, and the closure is warmed into a compressed page cache &mdash; run-from-RAM without <code>copytoram</code>, updates intact.</p>
       </div>
       <div class="feature">
         <h3>Secure Boot, your keys</h3>

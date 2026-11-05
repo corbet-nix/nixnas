@@ -147,7 +147,7 @@ Set on `fileSystems."/nix".options` alongside the fixed `compress_algorithm=zstd
 - ⬢ **`nixnas.store.preload` — "copytoram done right" for a slow stick.** A low-priority post-boot
   service warms the booted generation's closure into the (compress-)cache (`vmtouch`-style), so after
   warmup **runtime reads come from RAM, the stick is untouched, no cold-path stalls** — copytoram's
-  one real win, but it (a) keeps self-update working (writes still hit the persistent stick store) and
+  one real win, but it (a) keeps updates working (writes still hit the persistent stick store) and
   (b) costs ~⅓ the RAM of classic copytoram because `compress_cache` holds the blocks **compressed**
   (zstd:22), not decompressed. **Does NOT speed the cold boot** — the closure is read from the stick
   once regardless (zstd:22 already cuts that ~2–3×). Default: **on** for the reference box (128 GB);

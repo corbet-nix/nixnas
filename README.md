@@ -25,7 +25,7 @@ box receives updates through a nixdeploy receiver composed alongside nixnas.
 - **`usb` mode boots into RAM** — the root is a tmpfs (impermanence); only `/nix`
   and the ESP persist, and the booted closure is warmed into a compressed page cache, so
   the slow stick is spared after boot. (This is "run from RAM" done right — not
-  `copytoram`, which doesn't compose with self-update.)
+  `copytoram`, which doesn't compose with updating the stick's store.)
 - **Multiple signed versions, rollback**: each past generation stays bootable as its own
   signed UKI; the bootloader menu is the guaranteed manual rollback, and boot-counting
   adds automatic fallback on top.
@@ -62,9 +62,9 @@ box receives updates through a nixdeploy receiver composed alongside nixnas.
   pinned SSH host key — the channel you type the data passphrase into is authenticated), and
   unlocks remotely: the data set over the running system's SSH (`nixnas-unlock`), and — after
   the sealed identity exists — the store's passphrase prompt over SSH **in the initrd**.
-- **Current automated path**: the shipped source can build, sign, flash and
-  self-update stage-only without self-reboot. Triggering, materialising and
-  reporting those operations belong to nixdeploy in the target model.
+- **Current automated path**: the shipped source can build, sign and flash.
+  Updates of a running box, and triggering, materialising and reporting them,
+  belong to nixdeploy.
 - **Current activation wrapper**: `nixnas-switch [switch|boot|test]` is the shipped way to
   activate a configuration on a running box — the real `switch-to-configuration` runs
   **detached** in a transient systemd unit, so a dropped SSH session can never
