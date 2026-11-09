@@ -44,7 +44,12 @@ in
       neededForBoot = true;
     };
     systemd.coredump.settings.Coredump.Storage = "none"; # don't spool coredumps
-    boot.tmp.useTmpfs = true; # /tmp in RAM
+    # The appliance's own default: a USB-mode box boots from RAM and has no
+    # reason to write /tmp to the stick. lib.mkDefault, not a plain value,
+    # because /tmp placement belongs to nixram (the fleet's memory-subsystem
+    # owner): a hot-mode main that sets nixram.tmp.disk.enable = true must be
+    # able to move /tmp to disk without a conflicting definition here.
+    boot.tmp.useTmpfs = lib.mkDefault true; # /tmp in RAM by default
     documentation.enable = lib.mkDefault false; # smaller closure → fewer bytes per update
     documentation.nixos.enable = lib.mkDefault false;
     systemd.services.systemd-networkd-wait-online.enable = lib.mkDefault false; # no boot stall on link-up
