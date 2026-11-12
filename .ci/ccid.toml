@@ -55,7 +55,7 @@ commands = [["bash", "-ceu", "cargo update --manifest-path tui/Cargo.toml -p nix
 render_schema = 2
 [jobs.verify]
 scheduler = "forgejo"
-runs_on = "heavy"
+runs_on = "linux"
 checks = ["native", "eval", "list", "all-systems", "matrix-build", "syntax", "configuration", "tui", "tui-secrets"]
 workflow = "ci"
 command = ["bash", ".ci/run-cached.sh"]
