@@ -72,6 +72,10 @@ in
       transparentHugepage = lib.mkDefault null;
       initrdAesni = lib.mkDefault false;
       cache.enable = lib.mkDefault false;
+      # The kernel maintainer's cache and key (the pair the fleet hosts declare: infra lib/nix-cache-endpoints.nix,
+      # restored 2026-11-02). nixkernel carries no default pair since its commit 55b8c09.
+      cache.substituter = lib.mkDefault "https://cache.lantian.pub/lantian";
+      cache.publicKey = lib.mkDefault "lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ=";
       floors = lib.mkIf f2fsInUse {
         f2fs-compression = {
           version = nixfsCatalogue.filesystems.f2fs.compression.requiredKernel;

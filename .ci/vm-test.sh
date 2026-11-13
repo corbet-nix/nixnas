@@ -22,6 +22,25 @@ if [ "$stage" = matrix ]; then
   FLAKE=. exec test/matrix-eval-test.sh
 fi
 
+# The kernel is never compiled here (owner rule): every kernel the stage will boot must already be
+# in a binary cache. --max-jobs 0 with no builders makes a missing kernel fail at once instead of
+# starting a compile; the toplevel built afterwards then only has small derivations left to build.
+require_cached_kernel() {
+  local cfg
+  for cfg in "$@"; do
+    nix build --no-link --max-jobs 0 --builders '' \
+      ".#nixosConfigurations.$cfg.config.boot.kernelPackages.kernel" \
+      ".#nixosConfigurations.$cfg.config.boot.kernelPackages.kernel.modules" >/dev/null 2>&1 \
+      || { echo "kernel not in cache: nixosConfigurations.$cfg needs a kernel no configured substituter has; refusing to compile it (bump the nix-cachyos-kernel input to the fleet's rev)" >&2; exit 1; }
+  done
+}
+case "$stage" in
+  hot-boot) require_cached_kernel demo-hot ;;
+  zfs-hot) require_cached_kernel demo-hot-zfs ;;
+  soak) require_cached_kernel demo-upgrade-soak ;;
+  *) require_cached_kernel demo ;;
+esac
+
 case "$stage" in
   hot-boot|zfs-hot)
     [ -w /dev/kvm ] || { echo "/dev/kvm is not usable by this runner" >&2; exit 1; }
