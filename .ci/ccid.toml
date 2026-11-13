@@ -65,6 +65,31 @@ kind = "commands"
 cache = false
 commands = [["bash", ".ci/vm-test.sh", "soak"]]
 
+[checks.fail-power-cut]
+kind = "commands"
+cache = false
+commands = [["bash", ".ci/vm-test.sh", "fail-power-cut"]]
+
+[checks.fail-pool-absent]
+kind = "commands"
+cache = false
+commands = [["bash", ".ci/vm-test.sh", "fail-pool-absent"]]
+
+[checks.fail-no-tpm]
+kind = "commands"
+cache = false
+commands = [["bash", ".ci/vm-test.sh", "fail-no-tpm"]]
+
+[checks.hot-boot]
+kind = "commands"
+cache = false
+commands = [["bash", ".ci/vm-test.sh", "hot-boot"]]
+
+[checks.zfs-hot]
+kind = "commands"
+cache = false
+commands = [["bash", ".ci/vm-test.sh", "zfs-hot"]]
+
 # The release: the static musl TUI, attached to the draft. The VM tests gate it.
 [checks.release-build]
 kind = "commands"
@@ -75,7 +100,7 @@ commands = [["bash", ".ci/release-build.sh"]]
 kind = "binary"
 version = "tui/Cargo.toml"
 platforms = ["linux-x86_64"]
-build = ["release-build", "matrix-eval", "boot-test"]
+build = ["release-build", "matrix-eval", "boot-test", "fail-pool-absent", "fail-no-tpm", "fail-power-cut", "hot-boot", "zfs-hot"]
 
 [render]
 render_schema = 3
@@ -95,6 +120,24 @@ workflow = "vm"
 command = ["ccid:run-declared-checks"]
 events = ["push"]
 paths = ["modules/**", "hosts/**", "flake.nix", "flake.lock", "test/**", ".ci/vm-test.sh"]
+
+[jobs.vm-fail]
+scheduler = "forgejo"
+runs_on = "linux"
+checks = ["fail-pool-absent", "fail-no-tpm", "fail-power-cut"]
+workflow = "vm"
+command = ["ccid:run-declared-checks"]
+events = ["push"]
+paths = ["modules/**", "hosts/**", "flake.nix", "flake.lock", "test/**", ".ci/vm-test.sh"]
+
+[jobs.vm-root]
+scheduler = "forgejo"
+runs_on = "linux"
+checks = ["hot-boot", "zfs-hot"]
+workflow = "vm"
+command = ["ccid:run-declared-checks"]
+events = ["push"]
+paths = ["modules/**", "hosts/**", "flake.nix", "flake.lock", "test/**", "nix/**", ".ci/vm-test.sh"]
 
 [jobs.vm-soak]
 scheduler = "forgejo"

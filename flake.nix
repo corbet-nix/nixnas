@@ -468,6 +468,7 @@
             };
           };
         }
+        // pkgs.lib.optionalAttrs (system == "x86_64-linux") (import ./nix/vm-tests.nix { inherit self pkgs; })
       );
 
       # The build-hub toolchain (sign / seal / escrow run here, never on the node).

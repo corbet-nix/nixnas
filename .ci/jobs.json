@@ -2,7 +2,7 @@
   "schema": 1,
   "generator": "ccid render v1",
   "tool_revision": "",
-  "manifest_sha256": "9d1a9f51312fe6bdfd794ad5b90d295d6a82caba62a21d7a75935ee35ebba02d",
+  "manifest_sha256": "e21d6114cd680f64ed944c7c65725c69aaba1c8fa31c7664bf22dd2588067a30",
   "jobs": {
     "release": {
       "job": "release",
@@ -10,7 +10,12 @@
       "checks": [
         "release-build",
         "matrix-eval",
-        "boot-test"
+        "boot-test",
+        "fail-pool-absent",
+        "fail-no-tpm",
+        "fail-power-cut",
+        "hot-boot",
+        "zfs-hot"
       ],
       "workflow": "release",
       "command": [
@@ -74,6 +79,58 @@
         "flake.nix",
         "flake.lock",
         "test/**",
+        ".ci/vm-test.sh"
+      ],
+      "events": [
+        "push"
+      ],
+      "archive_inputs": true
+    },
+    "vm-fail": {
+      "job": "vm-fail",
+      "scheduler": "forgejo",
+      "checks": [
+        "fail-pool-absent",
+        "fail-no-tpm",
+        "fail-power-cut"
+      ],
+      "workflow": "vm",
+      "command": [
+        "ccid:run-declared-checks"
+      ],
+      "runs_on": "linux",
+      "paths": [
+        "modules/**",
+        "hosts/**",
+        "flake.nix",
+        "flake.lock",
+        "test/**",
+        ".ci/vm-test.sh"
+      ],
+      "events": [
+        "push"
+      ],
+      "archive_inputs": true
+    },
+    "vm-root": {
+      "job": "vm-root",
+      "scheduler": "forgejo",
+      "checks": [
+        "hot-boot",
+        "zfs-hot"
+      ],
+      "workflow": "vm",
+      "command": [
+        "ccid:run-declared-checks"
+      ],
+      "runs_on": "linux",
+      "paths": [
+        "modules/**",
+        "hosts/**",
+        "flake.nix",
+        "flake.lock",
+        "test/**",
+        "nix/**",
         ".ci/vm-test.sh"
       ],
       "events": [
