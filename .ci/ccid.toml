@@ -49,14 +49,58 @@ kind = "commands"
 cache_tools = [["nix", "--version"], ["moon", "--version"], ["proto", "--version"]]
 commands = [["bash", "-ceu", "cargo update --manifest-path tui/Cargo.toml -p nixnas-tui; printf 'CCID_LOCKFILE_BEGIN\\n'; base64 tui/Cargo.lock; printf '\\nCCID_LOCKFILE_END\\n'"]]
 
-# Pre-existing nix checks above preserved verbatim; Crow job wiring appended below.
+# The VM tests (.ci/vm-test.sh): QEMU under KVM on a runner of the label `linux`, no root.
+[checks.boot-test]
+kind = "commands"
+cache = false
+commands = [["bash", ".ci/vm-test.sh", "boot"]]
+
+[checks.matrix-eval]
+kind = "commands"
+cache = false
+commands = [["bash", ".ci/vm-test.sh", "matrix"]]
+
+[checks.upgrade-soak]
+kind = "commands"
+cache = false
+commands = [["bash", ".ci/vm-test.sh", "soak"]]
+
+# The release: the static musl TUI, attached to the draft. The VM tests gate it.
+[checks.release-build]
+kind = "commands"
+cache = false
+commands = [["bash", ".ci/release-build.sh"]]
+
+[release]
+kind = "binary"
+version = "tui/Cargo.toml"
+platforms = ["linux-x86_64"]
+build = ["release-build", "matrix-eval", "boot-test"]
 
 [render]
-render_schema = 2
+render_schema = 3
 [jobs.verify]
 scheduler = "forgejo"
 runs_on = "linux"
 checks = ["native", "eval", "list", "all-systems", "matrix-build", "syntax", "configuration", "tui", "tui-secrets"]
 workflow = "ci"
 command = ["bash", ".ci/run-cached.sh"]
-events = ["manual"]
+
+# The VM tests on a push to main that touches what they test (no schedule).
+[jobs.vm-boot]
+scheduler = "forgejo"
+runs_on = "linux"
+checks = ["matrix-eval", "boot-test"]
+workflow = "vm"
+command = ["ccid:run-declared-checks"]
+events = ["push"]
+paths = ["modules/**", "hosts/**", "flake.nix", "flake.lock", "test/**", ".ci/vm-test.sh"]
+
+[jobs.vm-soak]
+scheduler = "forgejo"
+runs_on = "linux"
+checks = ["upgrade-soak"]
+workflow = "vm"
+command = ["ccid:run-declared-checks"]
+events = ["push"]
+paths = ["modules/**", "hosts/**", "flake.nix", "flake.lock", "test/**", ".ci/vm-test.sh"]

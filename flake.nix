@@ -420,6 +420,19 @@
           # The hub-side break-glass escrow tool (`nix run .#escrow-recovery -- enroll ...`).
           # Built per-host by the TUI; this demo build is for discovery/inspection.
           escrow-recovery = self.nixosConfigurations.demo.config.system.build.nixnasEscrowRecovery;
+          # The release binary of the TUI: static musl, no wrapper (the operator's own PATH supplies the
+          # tools it shells out to). The release run (`.ci/release-build.sh`) builds exactly this.
+          tui-musl = pkgs.pkgsStatic.rustPlatform.buildRustPackage {
+            pname = "nixnas-tui";
+            version = (pkgs.lib.importTOML ./tui/Cargo.toml).package.version;
+            src = ./tui;
+            cargoLock.lockFile = ./tui/Cargo.lock;
+            meta = {
+              description = "nixnas-tui as a static musl binary.";
+              license = pkgs.lib.licenses.asl20;
+              mainProgram = "nixnas";
+            };
+          };
           # The guided TUI: `nix run .#tui` (or `nix build .#tui`).
           tui = pkgs.rustPlatform.buildRustPackage {
             pname = "nixnas-tui";

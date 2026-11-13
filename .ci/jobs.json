@@ -2,8 +2,38 @@
   "schema": 1,
   "generator": "ccid render v1",
   "tool_revision": "",
-  "manifest_sha256": "79e65d470f53afbe9a8e64558b7e883a9f20b6ae9396490a37638309e0c00164",
+  "manifest_sha256": "9d1a9f51312fe6bdfd794ad5b90d295d6a82caba62a21d7a75935ee35ebba02d",
   "jobs": {
+    "release": {
+      "job": "release",
+      "scheduler": "forgejo",
+      "checks": [
+        "release-build",
+        "matrix-eval",
+        "boot-test"
+      ],
+      "workflow": "release",
+      "command": [
+        "ccid:release-build"
+      ],
+      "runs_on": "linux",
+      "events": [
+        "manual"
+      ]
+    },
+    "release-promote": {
+      "job": "release-promote",
+      "scheduler": "forgejo",
+      "checks": [],
+      "workflow": "release",
+      "command": [
+        "ccid:release-promote"
+      ],
+      "runs_on": "linux",
+      "events": [
+        "manual"
+      ]
+    },
     "verify": {
       "job": "verify",
       "scheduler": "forgejo",
@@ -24,8 +54,54 @@
         ".ci/run-cached.sh"
       ],
       "runs_on": "linux",
+      "archive_inputs": true
+    },
+    "vm-boot": {
+      "job": "vm-boot",
+      "scheduler": "forgejo",
+      "checks": [
+        "matrix-eval",
+        "boot-test"
+      ],
+      "workflow": "vm",
+      "command": [
+        "ccid:run-declared-checks"
+      ],
+      "runs_on": "linux",
+      "paths": [
+        "modules/**",
+        "hosts/**",
+        "flake.nix",
+        "flake.lock",
+        "test/**",
+        ".ci/vm-test.sh"
+      ],
       "events": [
-        "manual"
+        "push"
+      ],
+      "archive_inputs": true
+    },
+    "vm-soak": {
+      "job": "vm-soak",
+      "scheduler": "forgejo",
+      "checks": [
+        "upgrade-soak"
+      ],
+      "workflow": "vm",
+      "command": [
+        "ccid:run-declared-checks"
+      ],
+      "runs_on": "linux",
+      "paths": [
+        "modules/**",
+        "hosts/**",
+        "flake.nix",
+        "flake.lock",
+        "test/**",
+        ".ci/vm-test.sh"
+      ],
+      "events": [
+        "push"
       ],
       "archive_inputs": true
     }
