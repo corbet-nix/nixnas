@@ -2,7 +2,7 @@
   "schema": 1,
   "generator": "ccid render v1",
   "tool_revision": "",
-  "manifest_sha256": "e21d6114cd680f64ed944c7c65725c69aaba1c8fa31c7664bf22dd2588067a30",
+  "manifest_sha256": "733b08bfc776ee26ef5a6b7c3b44cfb13f5a310c5f356cd3ca725d85122979fa",
   "jobs": {
     "release": {
       "job": "release",
@@ -15,7 +15,8 @@
         "fail-no-tpm",
         "fail-power-cut",
         "hot-boot",
-        "zfs-hot"
+        "zfs-hot",
+        "upgrade-soak"
       ],
       "workflow": "release",
       "command": [
@@ -73,16 +74,8 @@
         "ccid:run-declared-checks"
       ],
       "runs_on": "linux",
-      "paths": [
-        "modules/**",
-        "hosts/**",
-        "flake.nix",
-        "flake.lock",
-        "test/**",
-        ".ci/vm-test.sh"
-      ],
       "events": [
-        "push"
+        "manual"
       ],
       "archive_inputs": true
     },
@@ -99,16 +92,8 @@
         "ccid:run-declared-checks"
       ],
       "runs_on": "linux",
-      "paths": [
-        "modules/**",
-        "hosts/**",
-        "flake.nix",
-        "flake.lock",
-        "test/**",
-        ".ci/vm-test.sh"
-      ],
       "events": [
-        "push"
+        "manual"
       ],
       "archive_inputs": true
     },
@@ -124,17 +109,8 @@
         "ccid:run-declared-checks"
       ],
       "runs_on": "linux",
-      "paths": [
-        "modules/**",
-        "hosts/**",
-        "flake.nix",
-        "flake.lock",
-        "test/**",
-        "nix/**",
-        ".ci/vm-test.sh"
-      ],
       "events": [
-        "push"
+        "manual"
       ],
       "archive_inputs": true
     },
@@ -149,16 +125,8 @@
         "ccid:run-declared-checks"
       ],
       "runs_on": "linux",
-      "paths": [
-        "modules/**",
-        "hosts/**",
-        "flake.nix",
-        "flake.lock",
-        "test/**",
-        ".ci/vm-test.sh"
-      ],
       "events": [
-        "push"
+        "manual"
       ],
       "archive_inputs": true
     }

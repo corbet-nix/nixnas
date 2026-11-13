@@ -3,16 +3,7 @@
 # A newer run of the same ref cancels the older one.
 name: vm
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".ci/vm-test.sh"
-      - "flake.lock"
-      - "flake.nix"
-      - "hosts/**"
-      - "modules/**"
-      - "nix/**"
-      - "test/**"
+  workflow_dispatch:
 concurrency:
   group: ccid-vm-${{ github.ref }}
   cancel-in-progress: true

@@ -90,7 +90,7 @@ kind = "commands"
 cache = false
 commands = [["bash", ".ci/vm-test.sh", "zfs-hot"]]
 
-# The release: the static musl TUI, attached to the draft. The VM tests gate it.
+# The release: the static musl TUI, attached to the draft. The VM tests (.ci/vm-test.sh) are its gate and run nowhere else: hours long, never per push.
 [checks.release-build]
 kind = "commands"
 cache = false
@@ -100,7 +100,7 @@ commands = [["bash", ".ci/release-build.sh"]]
 kind = "binary"
 version = "tui/Cargo.toml"
 platforms = ["linux-x86_64"]
-build = ["release-build", "matrix-eval", "boot-test", "fail-pool-absent", "fail-no-tpm", "fail-power-cut", "hot-boot", "zfs-hot"]
+build = ["release-build", "matrix-eval", "boot-test", "fail-pool-absent", "fail-no-tpm", "fail-power-cut", "hot-boot", "zfs-hot", "upgrade-soak"]
 
 [render]
 render_schema = 3
@@ -111,15 +111,14 @@ checks = ["native", "eval", "list", "all-systems", "matrix-build", "syntax", "co
 workflow = "ci"
 command = ["bash", ".ci/run-cached.sh"]
 
-# The VM tests on a push to main that touches what they test (no schedule).
+# The release gate's VM checks by hand (workflow_dispatch only, never a push): a dry run that publishes
+# nothing, one job per stage so each has its own wall time. One after the other (they share the target cache).
 [jobs.vm-boot]
 scheduler = "forgejo"
 runs_on = "linux"
 checks = ["matrix-eval", "boot-test"]
 workflow = "vm"
 command = ["ccid:run-declared-checks"]
-events = ["push"]
-paths = ["modules/**", "hosts/**", "flake.nix", "flake.lock", "test/**", ".ci/vm-test.sh"]
 
 [jobs.vm-fail]
 scheduler = "forgejo"
@@ -127,8 +126,6 @@ runs_on = "linux"
 checks = ["fail-pool-absent", "fail-no-tpm", "fail-power-cut"]
 workflow = "vm"
 command = ["ccid:run-declared-checks"]
-events = ["push"]
-paths = ["modules/**", "hosts/**", "flake.nix", "flake.lock", "test/**", ".ci/vm-test.sh"]
 
 [jobs.vm-root]
 scheduler = "forgejo"
@@ -136,8 +133,6 @@ runs_on = "linux"
 checks = ["hot-boot", "zfs-hot"]
 workflow = "vm"
 command = ["ccid:run-declared-checks"]
-events = ["push"]
-paths = ["modules/**", "hosts/**", "flake.nix", "flake.lock", "test/**", "nix/**", ".ci/vm-test.sh"]
 
 [jobs.vm-soak]
 scheduler = "forgejo"
@@ -145,5 +140,3 @@ runs_on = "linux"
 checks = ["upgrade-soak"]
 workflow = "vm"
 command = ["ccid:run-declared-checks"]
-events = ["push"]
-paths = ["modules/**", "hosts/**", "flake.nix", "flake.lock", "test/**", ".ci/vm-test.sh"]
