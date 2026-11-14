@@ -1,5 +1,9 @@
 # nixnas
 
+<!-- ccid:security:begin (rendered by ccid render; do not edit by hand) -->
+**Security and dependencies:** watched by Renovate (with OSV vulnerability alerts); an update is merged only when its tests pass. See the [security policy](SECURITY.md).
+<!-- ccid:security:end -->
+
 Package **your own** declarative NixOS as a USB appliance (8 GB+) with encrypted
 store geometry and your existing storage connected. Nixnas owns the appliance
 runtime, storage layout and non-boot payload. Nixboot owns the booted
