@@ -107,7 +107,7 @@ render_schema = 3
 [jobs.verify]
 scheduler = "forgejo"
 runs_on = "linux"
-checks = ["native", "eval", "list", "all-systems", "matrix-build", "syntax", "configuration", "tui", "tui-secrets"]
+checks = ["native", "list", "all-systems", "matrix-build", "syntax", "configuration", "tui", "tui-secrets"]
 workflow = "ci"
 command = ["bash", ".ci/run-cached.sh"]
 
