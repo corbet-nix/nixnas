@@ -4,7 +4,7 @@
 # live box — three times in one day): NO autologin, no second secret to remember.
 #   * root's console password IS the store passphrase. The TUI derives a yescrypt hash
 #     from the passphrase at build time (`mkpasswd -m yescrypt --stdin`, see
-#     tui/src/build.rs) and injects it as a RUNTIME file on the ENCRYPTED store:
+#     cnsb src/build.rs) and injects it as a RUNTIME file on the ENCRYPTED store:
 #     /nix/nixnas/auth/passphrase.hash — never in the Nix store, and unreadable until
 #     the LUKS store is open (at which point the passphrase has just been typed anyway,
 #     so the hash file leaks nothing beyond what unlocking already proved).

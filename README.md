@@ -94,7 +94,7 @@ parameterised core; your machine's real disks, IPs, and secrets live in a *separ
 private overlay repo you own* that imports `nixnas` as a flake input (`templates/host`
 scaffolds one). The public core never references any private overlay.
 
-A small **Rust TUI** (`tui/`) currently builds and flashes the image **locally**, on a trusted machine
+A small **Rust TUI** ([corbet-libre/cnsb](https://forge.corbet.ch/corbet-libre/cnsb)) currently builds and flashes the image **locally**, on a trusted machine
 that holds your Secure Boot keys: it drives the flake's image script, injecting your LUKS
 passphrase into the builder VM and your (sops-encrypted) Secure Boot PKI onto the image —
 nothing secret enters the Nix store, and the image is personalised *and* self-signed, so it

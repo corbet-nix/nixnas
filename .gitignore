@@ -9,8 +9,7 @@ result-*
 *.qcow2
 *.squashfs
 
-# Rust (TUI) build artifacts
-tui/target/
+# (the TUI lives in corbet-libre/cnsb)
 
 # TUI working files (transient build out-links + the shredded LUKS passphrase file)
 .nixnas-image

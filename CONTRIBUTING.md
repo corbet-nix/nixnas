@@ -27,7 +27,7 @@ the core will be asked to move them out.
 
 1. **Nix**: `nix flake check` (the demo evaluates with every assertion; CI runs the demo
    toplevel + imageScript drvPath eval).
-2. **TUI**: in `tui/`, `cargo check --locked` and `cargo clippy --locked -- -D warnings`.
+2. **TUI**: lives in [corbet-libre/cnsb](https://forge.corbet.ch/corbet-libre/cnsb); `nix flake check` there.
 3. **Boot behaviour**: changes to the boot chain / crypto / storage should be exercised in the
    QEMU rig (`test/boot-vm.sh`, `test/seal-3boot-test.sh`) — it models UEFI + Secure Boot +
    swtpm + serial. Note what you ran in the PR.
