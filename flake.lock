@@ -1,5 +1,25 @@
 {
   "nodes": {
+    "cnsb": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1795514170,
+        "narHash": "sha256-1l9fWeS+BsKrc4qGtCDoWofXlqEYj3JKvALKPnlgeZM=",
+        "ref": "refs/heads/main",
+        "rev": "aa30ee36c72a73be6bf90bb87faa3b5453733fc8",
+        "revCount": 8,
+        "type": "git",
+        "url": "https://forge.corbet.ch/corbet-libre/cnsb.git"
+      },
+      "original": {
+        "type": "git",
+        "url": "https://forge.corbet.ch/corbet-libre/cnsb.git"
+      }
+    },
     "crane": {
       "locked": {
         "lastModified": 1781825982,
@@ -669,6 +689,7 @@
     },
     "root": {
       "inputs": {
+        "cnsb": "cnsb",
         "disko": "disko",
         "impermanence": "impermanence",
         "lanzaboote": "lanzaboote",

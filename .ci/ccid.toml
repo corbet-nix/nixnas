@@ -33,22 +33,6 @@ kind = "commands"
 cache_tools = [["nix", "--version"], ["moon", "--version"], ["proto", "--version"]]
 commands = [["nix", "eval", "--no-update-lock-file", "--raw", ".#nixosConfigurations.demo.config.system.build.toplevel.drvPath"], ["nix", "eval", "--no-update-lock-file", "--raw", ".#nixosConfigurations.demo.config.system.build.diskoImagesScript.drvPath"], ["nix", "eval", "--no-update-lock-file", "--raw", ".#nixosConfigurations.demo-hot.config.system.build.toplevel.drvPath"]]
 
-[checks.tui]
-kind = "commands"
-cache_tools = [["nix", "--version"], ["moon", "--version"], ["proto", "--version"]]
-commands = [["bash", "-ceu", "cd tui; cargo clippy --locked -- -D warnings"]]
-
-[checks.tui-secrets]
-kind = "commands"
-cache_tools = [["nix", "--version"], ["moon", "--version"], ["proto", "--version"]]
-commands = [["cargo", "test", "--manifest-path", "tui/Cargo.toml", "--locked", "sudo::tests"]]
-
-# Explicit dependency maintenance; never selected by routine checks.
-[checks.tui-lockfile]
-kind = "commands"
-cache_tools = [["nix", "--version"], ["moon", "--version"], ["proto", "--version"]]
-commands = [["bash", "-ceu", "cargo update --manifest-path tui/Cargo.toml -p nixnas-tui; printf 'CCID_LOCKFILE_BEGIN\\n'; base64 tui/Cargo.lock; printf '\\nCCID_LOCKFILE_END\\n'"]]
-
 # The VM tests (.ci/vm-test.sh): QEMU under KVM on a runner of the label `linux`, no root.
 [checks.boot-test]
 kind = "commands"
@@ -90,24 +74,12 @@ kind = "commands"
 cache = false
 commands = [["bash", ".ci/vm-test.sh", "zfs-hot"]]
 
-# The release: the static musl TUI, attached to the draft. The VM tests (.ci/vm-test.sh) are its gate and run nowhere else: hours long, never per push.
-[checks.release-build]
-kind = "commands"
-cache = false
-commands = [["bash", ".ci/release-build.sh"]]
-
-[release]
-kind = "binary"
-version = "tui/Cargo.toml"
-platforms = ["linux-x86_64"]
-build = ["release-build", "matrix-eval", "boot-test", "fail-pool-absent", "fail-no-tpm", "fail-power-cut", "hot-boot", "zfs-hot", "upgrade-soak"]
-
 [render]
 render_schema = 3
 [jobs.verify]
 scheduler = "forgejo"
 runs_on = "linux"
-checks = ["native", "list", "all-systems", "matrix-build", "syntax", "configuration", "tui", "tui-secrets"]
+checks = ["native", "list", "all-systems", "matrix-build", "syntax", "configuration"]
 workflow = "ci"
 command = ["bash", ".ci/run-cached.sh"]
 

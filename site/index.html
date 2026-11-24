@@ -209,7 +209,7 @@ box login: _</code></pre>
       <div class="install-method">
         <h3>Write &amp; flash your image</h3>
         <p>The Rust TUI builds the personalised image on your trusted machine and flashes the stick:</p>
-        <pre><code>cd tui &amp;&amp; cargo run
+        <pre><code>nix run git+https://forge.corbet.ch/corbet-libre/cnsb.git
 # → builds .#image, prompts the passphrase,
 #   flashes via caligula</code></pre>
       </div>

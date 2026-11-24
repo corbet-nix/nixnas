@@ -2,44 +2,8 @@
   "schema": 1,
   "generator": "ccid render v1",
   "tool_revision": "",
-  "manifest_sha256": "e651d6ebb832f525feeefccf4c117f1a9848ab0a9b2af62e98b6e8ccec89e244",
+  "manifest_sha256": "0882d4815e9b8369ad590db5c8591f291491cdd522b742a65bb795ff1713f190",
   "jobs": {
-    "release": {
-      "job": "release",
-      "scheduler": "forgejo",
-      "checks": [
-        "release-build",
-        "matrix-eval",
-        "boot-test",
-        "fail-pool-absent",
-        "fail-no-tpm",
-        "fail-power-cut",
-        "hot-boot",
-        "zfs-hot",
-        "upgrade-soak"
-      ],
-      "workflow": "release",
-      "command": [
-        "ccid:release-build"
-      ],
-      "runs_on": "linux",
-      "events": [
-        "manual"
-      ]
-    },
-    "release-promote": {
-      "job": "release-promote",
-      "scheduler": "forgejo",
-      "checks": [],
-      "workflow": "release",
-      "command": [
-        "ccid:release-promote"
-      ],
-      "runs_on": "linux",
-      "events": [
-        "manual"
-      ]
-    },
     "verify": {
       "job": "verify",
       "scheduler": "forgejo",
@@ -49,9 +13,7 @@
         "all-systems",
         "matrix-build",
         "syntax",
-        "configuration",
-        "tui",
-        "tui-secrets"
+        "configuration"
       ],
       "workflow": "ci",
       "command": [

@@ -7,8 +7,8 @@ exec 2>&1
 : "${CI_REPOSITORY_URL:?Missing canonical repository identity}"
 : "${CHECKS:?Missing declared check selection}"
 case "$CHECKS" in
-  "native,eval,list,all-systems,matrix-build,syntax,configuration,tui,tui-secrets"|"native,list,all-systems,matrix-build,syntax,configuration,tui,tui-secrets") ;;
-  *) echo "CHECKS must be 'native,eval,list,all-systems,matrix-build,syntax,configuration,tui,tui-secrets' or 'native,list,all-systems,matrix-build,syntax,configuration,tui,tui-secrets', got: $CHECKS" >&2; exit 2 ;;
+  "native,eval,list,all-systems,matrix-build,syntax,configuration"|"native,list,all-systems,matrix-build,syntax,configuration") ;;
+  *) echo "CHECKS must be 'native,eval,list,all-systems,matrix-build,syntax,configuration' or 'native,list,all-systems,matrix-build,syntax,configuration', got: $CHECKS" >&2; exit 2 ;;
 esac
 cache_root=${CI_CACHE_ROOT:-${CARGO_HOME:-}}
 [[ $cache_root = /* ]] || { echo 'An absolute persistent CI_CACHE_ROOT or CARGO_HOME is required' >&2; exit 2; }
@@ -59,7 +59,3 @@ test -s ".ccid/results/matrix-build.jsonl"
 test -s ".ccid/results/syntax.jsonl"
 "$CCID_BIN" cached --repo "$PWD" --check configuration
 test -s ".ccid/results/configuration.jsonl"
-"$CCID_BIN" cached --repo "$PWD" --check tui
-test -s ".ccid/results/tui.jsonl"
-"$CCID_BIN" cached --repo "$PWD" --check tui-secrets
-test -s ".ccid/results/tui-secrets.jsonl"

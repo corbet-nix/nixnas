@@ -87,6 +87,12 @@
       url = "git+https://git.corbet.ch/corbet-nix/nixfs-corbet-ch.git";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # cnsb — the guided image-builder TUI (configure, build, flash). The program and its unit
+    # tests live in their own repository; this flake packages it for deployment and releases.
+    cnsb = {
+      url = "git+https://forge.corbet.ch/corbet-libre/cnsb.git";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
@@ -103,6 +109,7 @@
       nixluks,
       nixfs,
       nixkernel,
+      cnsb,
       ...
     }:
     let
@@ -381,7 +388,7 @@
         demo-closure-budget = self.nixosConfigurations.demo.config.system.build.storeClosureBudget;
         # hot mode builds (location.nix + the hot wiring) …
         demo-hot-toplevel = self.nixosConfigurations.demo-hot.config.system.build.toplevel;
-        # The TUI compiles cleanly.
+        # The TUI (built from the cnsb input) is present and builds.
         tui-build = self.packages.${system}.tui;
         # ZFS hot-mode topology builds (ZFS initrd + LUKS vdevs).
         demo-hot-zfs-toplevel = self.nixosConfigurations.demo-hot-zfs.config.system.build.toplevel;
@@ -420,53 +427,8 @@
           # The hub-side break-glass escrow tool (`nix run .#escrow-recovery -- enroll ...`).
           # Built per-host by the TUI; this demo build is for discovery/inspection.
           escrow-recovery = self.nixosConfigurations.demo.config.system.build.nixnasEscrowRecovery;
-          # The release binary of the TUI: static musl, no wrapper (the operator's own PATH supplies the
-          # tools it shells out to). The release run (`.ci/release-build.sh`) builds exactly this.
-          tui-musl = pkgs.pkgsStatic.rustPlatform.buildRustPackage {
-            pname = "nixnas-tui";
-            version = (pkgs.lib.importTOML ./tui/Cargo.toml).package.version;
-            src = ./tui;
-            cargoLock.lockFile = ./tui/Cargo.lock;
-            meta = {
-              description = "nixnas-tui as a static musl binary.";
-              license = pkgs.lib.licenses.asl20;
-              mainProgram = "nixnas";
-            };
-          };
-          # The guided TUI: `nix run .#tui` (or `nix build .#tui`).
-          tui = pkgs.rustPlatform.buildRustPackage {
-            pname = "nixnas-tui";
-            version = (pkgs.lib.importTOML ./tui/Cargo.toml).package.version;
-            src = ./tui;
-            cargoLock.lockFile = ./tui/Cargo.lock;
-            nativeBuildInputs = [ pkgs.makeWrapper ];
-            # The TUI shells out. `nix`/`sops`/`ssh` intentionally come from the operator's
-            # OWN PATH (their flake, their keys), so we PREFIX (not replace) with only the
-            # small, always-required device tools it can't assume are installed: gptfdisk
-            # (sgdisk — the grow-to-fill partition extend), util-linux (blockdev/lsblk —
-            # the exact byte-size read + device listing), cryptsetup + f2fs-tools (the
-            # workbench grow: open the LUKS store, offline resize.f2fs, close), and
-            # mkpasswd (the console-auth yescrypt hash the build injects). Without this,
-            # the workbench grow degrades to a non-fatal warning and the build's auth-hash
-            # step fails with an actionable message on hosts lacking the tools.
-            postInstall = ''
-              wrapProgram $out/bin/nixnas \
-                --prefix PATH : ${
-                  pkgs.lib.makeBinPath [
-                    pkgs.gptfdisk
-                    pkgs.util-linux
-                    pkgs.cryptsetup
-                    pkgs.f2fs-tools
-                    pkgs.mkpasswd
-                  ]
-                }
-            '';
-            meta = {
-              description = "nixnas — guided TUI to configure, build, and flash a nixnas USB stick.";
-              license = pkgs.lib.licenses.asl20;
-              mainProgram = "nixnas";
-            };
-          };
+          # The TUI and its static musl release binary come from the cnsb input.
+          inherit (cnsb.packages.${system}) tui tui-musl;
         }
         // pkgs.lib.optionalAttrs (system == "x86_64-linux") (import ./nix/vm-tests.nix { inherit self pkgs; })
       );

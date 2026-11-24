@@ -47,7 +47,7 @@ nixnas/
 │   │                         #   DEV self-checks baked into the demo: verify-image /
 │   │                         #   verify-sealed-hostkey / verify-recovery / verify-writes; ssh/ (demo keys)
 │   └── …
-└── tui/                      # the Rust TUI: build the image locally + flash (caligula)
+(the Rust TUI moved to corbet-libre/cnsb: build the image locally + flash)
 
 # flake outputs (public core):
 #   nixosModules.nixnas
