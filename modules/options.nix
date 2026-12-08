@@ -634,7 +634,7 @@ in
       adminUser = mkOption {
         type = types.nullOr types.str;
         default = null;
-        example = "julian";
+        example = "alice";
         description = ''
           Optional NORMAL admin user (wheel, default sudo-with-password). Its console
           password is the SAME single secret as root's: the store passphrase, via the
