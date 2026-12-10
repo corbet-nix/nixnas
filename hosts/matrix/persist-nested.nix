@@ -1,7 +1,7 @@
 # nixnas — matrix variant: a StateDirectory nested SEVERAL levels under a bind-mounted
 # ancestor, not under its own exact fileSystems entry.
 #
-# Regression guard for a real incident (2026-07-24): a Tier-2 bind mount at
+# Regression guard for a real incident: a Tier-2 bind mount at
 # fileSystems."/var/lib/acme" physically covers everything nested under it — that's how
 # bind mounts work — but persist-enforce.nix's isPersisted used to do an EXACT string
 # match against config.fileSystems keys only. Three real services declared StateDirectory

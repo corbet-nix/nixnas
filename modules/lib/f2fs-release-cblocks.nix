@@ -5,7 +5,7 @@
 # that needs an explicit per-file ioctl(F2FS_IOC_RELEASE_COMPRESS_BLOCKS), exposed as
 # `f2fs_io release_cblocks <file>`. Skipping this defeats the entire point of compressing the
 # store: writes shrink, but `df` (and the store's actual capacity) never do. Confirmed live on
-# a real deployment 2026-07-04: a flashed, already-installed store released ~824 MiB (55%→40%
+# a real deployment: a flashed, already-installed store released ~824 MiB (55%→40%
 # used) the first time this pass ran — nothing had ever reclaimed it before.
 #
 # Released files become WRITE-BLOCKED (EIO/EPERM) until truncated or explicitly re-reserved —

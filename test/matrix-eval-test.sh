@@ -13,7 +13,7 @@
 #   matrix-hot-zfs-property — mixed mount shapes: root=property (zfsutil) beside
 #                            /nix=legacy (no zfsutil); both directions asserted at once
 #   matrix-persist-nested — StateDirectory nested under a bind-mounted ancestor must evaluate
-#                            (persist-enforce ancestor walk; 2026-07-24 acme incident guard)
+#                            (persist-enforce ancestor walk; acme incident guard)
 #
 # Each config is probed with `nix eval` only — no builds, no QEMU. This is intentionally
 # cheap: the goal is eval-correctness coverage (option wiring, assertion guards, module

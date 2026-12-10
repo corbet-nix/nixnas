@@ -16,7 +16,7 @@ to stage 2, native lease handover. Multi-NIC guidance (bond/deactivate) in the d
 two NICs on one LAN made the DHCP server juggle leases across boots and the NICs
 ARP-fight each other (frozen SSH mid-command).
 **Landed:** `networking.useNetworkd = mkDefault true;` in `modules/appliance/base.nix:27`
-(the module's own comment cites this item by number) — commit `7155a5b` (2026-07-04),
+(the module's own comment cites this item by number) — commit `7155a5b`,
 the same commit that landed item #4.
 
 ## 2. Store-unlock prompt must not 90s-timeout into emergency — LANDED
@@ -31,7 +31,7 @@ later still gets the prompt, not a dead box. Needs a QEMU test: prompt unanswere
 **Landed:** `x-systemd.device-timeout=0` on both the `cryptstore` crypttab entry and the
 `/nix` mount options (`modules/boot/disk.nix:93-94`, `FIELD-BACKLOG #2` in its own
 comment; the hot-mode equivalent is `modules/store/location.nix:125,151`) — commit
-`7155a5b` (2026-07-04), the same commit that landed item #4. The queued QEMU test
+`7155a5b`, the same commit that landed item #4. The queued QEMU test
 (prompt unanswered for minutes, then answered) has not been added — `test/failure-
 injection-test.sh`'s `pool-absent` case covers a genuinely absent device (which is
 still expected to hit the 90 s device-timeout by design), not an unanswered password
@@ -46,7 +46,7 @@ On a rescue system this is exactly when an operator needs the box responsive.
 warming is a background optimization and must never compete with the operator.
 **Landed:** `nixnas-store-preload` sets `IOSchedulingClass = "idle"`,
 `CPUSchedulingPolicy = "idle"`, and `Nice = 19` (`modules/appliance/optimizations.nix:98-99`)
-— commit `7155a5b` (2026-07-04), the same commit that landed item #4.
+— commit `7155a5b`, the same commit that landed item #4.
 
 ## 4. Activation must survive connection loss (detached switch) — LANDED
 **Evidence:** a `switch-to-configuration switch` carried over a plain SSH session was

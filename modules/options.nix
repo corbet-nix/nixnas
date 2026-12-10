@@ -285,7 +285,7 @@ in
           k3s/containers are never grabbed). nixnas runs systemd-networkd as the ONE
           network stack from initrd to stage 2 (see appliance/base.nix): the initrd
           already uses networkd for the remote-unlock NIC, and the first real deployment
-          (2026-07-04) showed what the stock dhcpcd stage 2 does instead — two DHCP
+          showed what the stock dhcpcd stage 2 does instead — two DHCP
           stacks on one interface, stage-2 dhcpcd failing its first start while the
           initrd lease kept answering. The catch-all is numbered 99-, so any
           more-specific `.network` the host declares (lower lexical name) wins

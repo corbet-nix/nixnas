@@ -56,7 +56,7 @@ in
     disko.memSize = lib.mkDefault 2048;
 
     # ── FIELD-BACKLOG #2: the store-unlock wait must be INFINITE ─────────────────────────
-    # Field-proven lockout (first real deployment, 2026-07-04): a slow-POST server (~15
+    # Field-proven lockout (first real deployment): a slow-POST server (~15
     # min) plus an unanswered LUKS prompt → after ~90 s the boot fell into emergency mode,
     # and on a fresh image the emergency shell is LOCKED (no root credential yet) — total
     # lockout, recovered only via the "press Enter → jobs retry → fresh prompt" trick.
@@ -196,7 +196,7 @@ in
     # store), which was the boot-test regressor. OnBootSec fires it a few minutes AFTER boot (off
     # the critical path, so activation → multi-user → sshd come up normally); a daily tick catches
     # later gens. Idempotent: an already-released file's ioctl is a cheap no-op. Confirmed
-    # load-bearing on a real deployment (2026-07-04): a store that never ran this pass stayed at
+    # load-bearing on a real deployment: a store that never ran this pass stayed at
     # its pre-compression size (55% used; 40% after one manual pass). Same async pattern as
     # other slow boot-media maintenance work.
     systemd.services.nixnas-f2fs-release-cblocks = {

@@ -62,7 +62,7 @@ The standard recovery medium is composed outside nixnas:
 | `nixrescue-c` | 1 GiB | Shared rescue squashfs slot |
 | vault | remaining, target about 4 GiB | Encrypted recovery/operator material |
 
-EliteBook, corbet-server, and future x86_64 machines consume the same exact nixrescue squashfs and
+Every x86_64 machine consumes the same exact nixrescue squashfs and
 unsigned UKI. The image contains broad hardware support, not a hostname, machine identity, or
 host-specific payload. Each successfully unlocked host signs that exact UKI locally with the
 authorized db signer and reconciles its own medium.

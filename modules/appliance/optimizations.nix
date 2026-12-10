@@ -105,7 +105,7 @@ in
 
     # ── store.preload: warm the booted closure into the (compress-)cache, so runtime
     #    reads come from RAM and the slow stick is untouched — copytoram done right.
-    #    Field-proven (first real deployment, 2026-07-04): right after boot/switch on a
+    #    Field-proven (first real deployment): right after boot/switch on a
     #    ~5 MB/s stick, this closure read starved interactive use — SSH accepted
     #    connections but shells took >30 s to exec, exactly when an operator needs the
     #    box responsive. Warming is a background optimization and must NEVER compete

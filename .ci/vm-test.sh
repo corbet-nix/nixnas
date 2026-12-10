@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# The nixnas VM tests, run by Forgejo jobs on a runner of the label `linux` (srv): no root, no
-# hosted runner. QEMU runs under KVM (/dev/kvm is world-usable on srv); qemu, swtpm, OpenSSH and the
+# The nixnas VM tests, run by Forgejo jobs on a runner of the label `linux`: no root, no
+# hosted runner. QEMU runs under KVM (/dev/kvm is world-usable on the runner host); qemu, swtpm, OpenSSH and the
 # Secure-Boot OVMF firmware come from the flake's own nixpkgs input, so the test needs nothing
 # installed on the host.
 #

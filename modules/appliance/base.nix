@@ -14,7 +14,7 @@ in
     networking.hostName = mkDefault cfg.hostName;
 
     # ── ONE network stack: systemd-networkd from initrd through stage 2 ──────────────
-    # (FIELD-BACKLOG #1, first real deployment 2026-07-04.) The initrd already runs
+    # (FIELD-BACKLOG #1, first real deployment.) The initrd already runs
     # networkd for the remote-unlock NIC (boot/remote-unlock.nix); stock NixOS stage 2
     # would then start dhcpcd — two DHCP stacks on one interface. Field evidence: the
     # stage-2 dhcpcd repeatedly failed its first start ("[FAILED] Failed to start DHCP
