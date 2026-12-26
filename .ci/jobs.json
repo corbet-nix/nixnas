@@ -2,7 +2,7 @@
   "schema": 1,
   "generator": "ccid render v1",
   "tool_revision": "",
-  "manifest_sha256": "0882d4815e9b8369ad590db5c8591f291491cdd522b742a65bb795ff1713f190",
+  "manifest_sha256": "2ec440872942ec898bf29768fa9756d54bc8fa72e608d26692517df7100a6513",
   "jobs": {
     "verify": {
       "job": "verify",
@@ -13,15 +13,14 @@
         "all-systems",
         "matrix-build",
         "syntax",
-        "configuration"
+        "configuration",
+        "portable-paths"
       ],
       "workflow": "ci",
       "command": [
-        "bash",
-        ".ci/run-cached.sh"
+        "ccid:run-declared-checks"
       ],
       "runs_on": "linux",
-      "fold_portable_paths": "report",
       "archive_inputs": true
     },
     "vm-boot": {

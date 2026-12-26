@@ -74,6 +74,9 @@ kind = "commands"
 cache = false
 commands = [["bash", ".ci/vm-test.sh", "zfs-hot"]]
 
+# The job's persistent environment, set up by ccid (moon and proto always). Two runs of this repository run at the same time.
+[runtime]
+
 [render]
 render_schema = 3
 [jobs.verify]
@@ -81,7 +84,7 @@ scheduler = "forgejo"
 runs_on = "linux"
 checks = ["native", "list", "all-systems", "matrix-build", "syntax", "configuration"]
 workflow = "ci"
-command = ["bash", ".ci/run-cached.sh"]
+command = ["ccid:run-declared-checks"]
 
 # The release gate's VM checks by hand (workflow_dispatch only, never a push): a dry run that publishes
 # nothing, one job per stage so each has its own wall time. One after the other (they share the target cache).
