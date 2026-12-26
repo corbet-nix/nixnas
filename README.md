@@ -14,7 +14,7 @@ nixnas is one repository in a family of `nix*` flakes that each own one concern 
 NixOS fleet. It consumes `nixkernel` (kernel selection), `nixram` (memory subsystem),
 `nixboot` (loader, Secure Boot, remote unlock, generations), `nixluks` (LUKS volume
 declarations and the initrd open chain) and `nixfs` (the f2fs compression recipe) as
-flake inputs, and packages the `cnsb` terminal UI. It does not implement those concerns
+flake inputs, and packages the released `cnsb` terminal UI. It does not implement those concerns
 itself. No sibling `nix*` repository lists `nixnas` as a flake input.
 
 ## What it provides
@@ -47,8 +47,8 @@ itself. No sibling `nix*` repository lists `nixnas` as a flake input.
   fails the build when a `StateDirectory`-bearing service is neither persisted nor listed
   in `persist.explicitlyEphemeral` (usb mode only).
 - **Image outputs.** `packages.image` builds the demo `.raw` with disko;
-  `packages.imageScript` builds it through disko's image-builder VM. The `cnsb` input
-  provides `packages.tui` and `packages.tui-musl`.
+  `packages.imageScript` builds it through disko's image-builder VM. `packages.tui`
+  and `packages.tui-musl` are the released `cnsb` program.
 
 ## Store modes
 
@@ -287,7 +287,7 @@ nix flake check
 | `packages.image` | The demo `.raw` built by disko. |
 | `packages.imageScript` | The demo image built through disko's VM script. |
 | `packages.escrow-recovery` | `nixnas-escrow-recovery` from the demo configuration. |
-| `packages.tui`, `packages.tui-musl` | TUI binaries from the `cnsb` input. |
+| `packages.tui`, `packages.tui-musl` | The released static `cnsb` binary (`nsb`); `tui` adds the device tools to its `PATH`. |
 | `packages.vm-hot-boot`, `packages.vm-zfs-hot` | NixOS VM tests; `x86_64-linux` only. |
 | `checks.*` | See [Checks](#checks). |
 | `devShells.default` | Build-hub toolchain: sbsigntool, systemdUkify, tpm2-tools, cryptsetup, squashfsTools, sops, age, bitwarden-cli, jq. |
@@ -355,7 +355,6 @@ The checks above are evaluated by `nix flake check`. The VM suites are separate.
 | `nixboot` | family | Loader, Secure Boot, initrd-SSH remote unlock, generations, and boot counting. |
 | `nixluks` | family | LUKS volume declarations and the initrd open chain. Composed per `nixosConfiguration`, not bundled by `nixosModules.nixnas`. |
 | `nixfs` | family | The f2fs compression catalogue, consumed as `nixfs.lib.catalogue`. |
-| `cnsb` | sibling (not `nix*`) | TUI binaries, packaged as `packages.tui` and `packages.tui-musl`. |
 | `nix-cachyos-kernel` | external | The CachyOS kernel overlay that provides `pkgs.cachyosKernels`. |
 | `disko`, `lanzaboote`, `impermanence` | external | Disk layout, Secure Boot loader, and the persistence module. Composed per `nixosConfiguration`. |
 | `nixpkgs`, `nixpkgs-stable` | external | System packages; `nixpkgs-stable` builds the image-builder VM. |

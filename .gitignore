@@ -9,7 +9,7 @@ result-*
 *.qcow2
 *.squashfs
 
-# (the TUI lives in corbet-libre/cnsb)
+# (the TUI is the released cnsb program)
 
 # TUI working files (transient build out-links + the shredded LUKS passphrase file)
 .nixnas-image

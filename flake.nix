@@ -87,12 +87,6 @@
       url = "git+https://git.corbet.ch/corbet-nix/nixfs-corbet-ch.git";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # cnsb — the guided image-builder TUI (configure, build, flash). The program and its unit
-    # tests live in their own repository; this flake packages it for deployment and releases.
-    cnsb = {
-      url = "git+https://forge.corbet.ch/corbet-libre/cnsb.git";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
   };
 
   outputs =
@@ -109,13 +103,54 @@
       nixluks,
       nixfs,
       nixkernel,
-      cnsb,
       ...
     }:
     let
       systems = [ "x86_64-linux" ];
       forAllSystems = f: nixpkgs.lib.genAttrs systems f;
       pkgsFor = system: nixpkgs.legacyPackages.${system};
+      # cnsb, the guided image-builder TUI (configure, build, flash), as its published release: one static
+      # program, taken by version and checksum. This flake compiles nothing of it.
+      cnsbFor =
+        pkgs:
+        let
+          version = "0.1.1";
+        in
+        pkgs.stdenvNoCC.mkDerivation {
+          pname = "cnsb";
+          inherit version;
+          src = pkgs.fetchurl {
+            url = "https://forge.corbet.ch/api/packages/corbet-infra/generic/cnsb/${version}/nixnas-tui-v${version}-x86_64-linux";
+            sha256 = "99c980728b11b3f89517efb97328f40c23296d3b5a15d842f9f9f5fefe122168";
+          };
+          dontUnpack = true;
+          dontFixup = true;
+          installPhase = "install -Dm755 $src $out/bin/nsb";
+          meta = {
+            mainProgram = "nsb";
+            platforms = [ "x86_64-linux" ];
+          };
+        };
+      # The same program for `nix run .#tui`, with the device tools it shells out to and cannot assume on the
+      # operator's host; `nix`, `sops` and `ssh` come from the operator's own PATH (their flake, their keys).
+      cnsbWrappedFor =
+        pkgs:
+        (cnsbFor pkgs).overrideAttrs (old: {
+          nativeBuildInputs = [ pkgs.makeWrapper ];
+          installPhase = ''
+            ${old.installPhase}
+            wrapProgram $out/bin/nsb \
+              --prefix PATH : ${
+                pkgs.lib.makeBinPath [
+                  pkgs.gptfdisk
+                  pkgs.util-linux
+                  pkgs.cryptsetup
+                  pkgs.f2fs-tools
+                  pkgs.mkpasswd
+                ]
+              }
+          '';
+        });
       # NixBoot's capacity-safe installer must wrap the lzbt derivation from
       # the same Lanzaboote input that provides the NixOS module. This is kept
       # at each nixosSystem composition boundary, never baked into nixnas's
@@ -388,7 +423,7 @@
         demo-closure-budget = self.nixosConfigurations.demo.config.system.build.storeClosureBudget;
         # hot mode builds (location.nix + the hot wiring) …
         demo-hot-toplevel = self.nixosConfigurations.demo-hot.config.system.build.toplevel;
-        # The TUI (built from the cnsb input) is present and builds.
+        # The released TUI is there under its checksum.
         tui-build = self.packages.${system}.tui;
         # ZFS hot-mode topology builds (ZFS initrd + LUKS vdevs).
         demo-hot-zfs-toplevel = self.nixosConfigurations.demo-hot-zfs.config.system.build.toplevel;
@@ -427,8 +462,9 @@
           # The hub-side break-glass escrow tool (`nix run .#escrow-recovery -- enroll ...`).
           # Built per-host by the TUI; this demo build is for discovery/inspection.
           escrow-recovery = self.nixosConfigurations.demo.config.system.build.nixnasEscrowRecovery;
-          # The TUI and its static musl release binary come from the cnsb input.
-          inherit (cnsb.packages.${system}) tui tui-musl;
+          # The TUI is the released static musl binary of cnsb: `tui` with its tools on PATH, `tui-musl` bare.
+          tui = cnsbWrappedFor pkgs;
+          tui-musl = cnsbFor pkgs;
         }
         // pkgs.lib.optionalAttrs (system == "x86_64-linux") (import ./nix/vm-tests.nix { inherit self pkgs; })
       );
