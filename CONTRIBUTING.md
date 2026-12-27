@@ -1,7 +1,7 @@
 # Contributing to nixnas
 
 nixnas is built to be adopted and extended by others, not just one machine. Contributions
-are welcome under the project's [Apache-2.0](LICENSE) license.
+are welcome under the project's `MIT OR Apache-2.0` ([LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE)) license.
 
 ## What nixnas is (so PRs stay in scope)
 

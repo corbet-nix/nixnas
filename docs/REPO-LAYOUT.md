@@ -10,7 +10,8 @@ nixnas/
 ├── flake.nix                 # inputs: nixpkgs (unstable) + nixpkgs-stable (image-builder VM),
 │                             #   disko, lanzaboote, nix-cachyos-kernel, nixkernel — NO private input
 ├── flake.lock
-├── LICENSE                   # Apache-2.0
+├── LICENSE-MIT               # MIT OR Apache-2.0, at your choice
+├── LICENSE-APACHE
 ├── README.md
 ├── docs/                     # ARCHITECTURE, SCOPE, STORAGE, KERNEL, OPTIMIZATIONS, REPO-LAYOUT
 │

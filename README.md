@@ -366,6 +366,6 @@ separate concerns; neither is a flake input of this repository.
 
 ## License
 
-[Apache-2.0](LICENSE)
+`MIT OR Apache-2.0`: [LICENSE-MIT](LICENSE-MIT) or [LICENSE-APACHE](LICENSE-APACHE), at your choice.
 
 Contributions are accepted under the same license.
