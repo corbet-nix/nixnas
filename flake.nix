@@ -109,6 +109,11 @@
       systems = [ "x86_64-linux" ];
       forAllSystems = f: nixpkgs.lib.genAttrs systems f;
       pkgsFor = system: nixpkgs.legacyPackages.${system};
+      # The configuration of a system with nixkernel switched off, so it boots nixpkgs' own kernel and ZFS, which
+      # cache.nixos.org serves. For the checks only (see `checks` below).
+      onCachedKernel =
+        host:
+        (host.extendModules { modules = [ { nixkernel.enable = nixpkgs.lib.mkForce false; } ]; }).config;
       # cnsb, the guided image-builder TUI (configure, build, flash), as its published release: one static
       # program, taken by version and checksum. This flake compiles nothing of it.
       cnsbFor =
@@ -418,31 +423,44 @@
 
       # `nix flake check` proves the demo toplevel builds without the private overlay, and
       # that its closure stays within the 8 GiB-stick budget (modules/store/budget.nix).
+      #
+      # A check builds each example system on nixpkgs' own kernel (`onCachedKernel`), never on the CachyOS one. CI asks no
+      # cache which has that one (the fleet's runners leave the kernel maintainer's cache out on purpose), so building it
+      # meant compiling it: over an hour on every run, and a lock update which never got through. The systems as they are
+      # declared, CachyOS kernel and all, are still evaluated to their derivations: `nix flake check` does that for every
+      # entry of `nixosConfigurations`. What a check builds is what this repository writes: units, scripts, the initrd and
+      # the closure. The CachyOS kernel itself is booted by the VM tests (nix/vm-tests.nix, .ci/vm-test.sh).
       checks = forAllSystems (system: {
-        demo-toplevel = self.nixosConfigurations.demo.config.system.build.toplevel;
-        demo-closure-budget = self.nixosConfigurations.demo.config.system.build.storeClosureBudget;
+        demo-toplevel = (onCachedKernel self.nixosConfigurations.demo).system.build.toplevel;
+        demo-closure-budget =
+          (onCachedKernel self.nixosConfigurations.demo).system.build.storeClosureBudget;
         # hot mode builds (location.nix + the hot wiring) …
-        demo-hot-toplevel = self.nixosConfigurations.demo-hot.config.system.build.toplevel;
+        demo-hot-toplevel = (onCachedKernel self.nixosConfigurations.demo-hot).system.build.toplevel;
         # The released TUI is there under its checksum.
         tui-build = self.packages.${system}.tui;
         # ZFS hot-mode topology builds (ZFS initrd + LUKS vdevs).
-        demo-hot-zfs-toplevel = self.nixosConfigurations.demo-hot-zfs.config.system.build.toplevel;
+        demo-hot-zfs-toplevel =
+          (onCachedKernel self.nixosConfigurations.demo-hot-zfs).system.build.toplevel;
         # Soak specialisations evaluate and the host config is structurally valid.
         demo-upgrade-soak-toplevel =
-          self.nixosConfigurations.demo-upgrade-soak.config.system.build.toplevel;
+          (onCachedKernel self.nixosConfigurations.demo-upgrade-soak).system.build.toplevel;
         # Matrix variant toplevels — prove all six personas evaluate and build.
-        matrix-stick-4g-toplevel = self.nixosConfigurations.matrix-stick-4g.config.system.build.toplevel;
-        matrix-stick-16g-toplevel = self.nixosConfigurations.matrix-stick-16g.config.system.build.toplevel;
-        matrix-stick-32g-toplevel = self.nixosConfigurations.matrix-stick-32g.config.system.build.toplevel;
-        matrix-hot-ext4-toplevel = self.nixosConfigurations.matrix-hot-ext4.config.system.build.toplevel;
+        matrix-stick-4g-toplevel =
+          (onCachedKernel self.nixosConfigurations.matrix-stick-4g).system.build.toplevel;
+        matrix-stick-16g-toplevel =
+          (onCachedKernel self.nixosConfigurations.matrix-stick-16g).system.build.toplevel;
+        matrix-stick-32g-toplevel =
+          (onCachedKernel self.nixosConfigurations.matrix-stick-32g).system.build.toplevel;
+        matrix-hot-ext4-toplevel =
+          (onCachedKernel self.nixosConfigurations.matrix-hot-ext4).system.build.toplevel;
         matrix-hot-zfs-property-toplevel =
-          self.nixosConfigurations.matrix-hot-zfs-property.config.system.build.toplevel;
+          (onCachedKernel self.nixosConfigurations.matrix-hot-zfs-property).system.build.toplevel;
         # persist-enforce must recognize a StateDirectory nested under a bind-mounted
         # ancestor as persisted (modules/appliance/persist-enforce.nix ancestor walk) —
         # regression guard for a real production incident where a nested-persist ACME
         # state directory was wrongly flagged as non-persisted.
         matrix-persist-nested-toplevel =
-          self.nixosConfigurations.matrix-persist-nested.config.system.build.toplevel;
+          (onCachedKernel self.nixosConfigurations.matrix-persist-nested).system.build.toplevel;
       });
 
       formatter = forAllSystems (system: (pkgsFor system).nixfmt-rfc-style);

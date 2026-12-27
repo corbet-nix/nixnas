@@ -298,6 +298,10 @@ nix flake check
 
 `checks` is defined for `x86_64-linux`.
 
+A check of a system builds it on nixpkgs' own kernel and ZFS (nixkernel off), which `cache.nixos.org` serves, so no run
+compiles a kernel. The systems as declared, with the CachyOS kernel, are evaluated to their derivations by
+`nix flake check` (they are `nixosConfigurations`); the VM suites below boot that kernel.
+
 | Check | Verifies |
 |---|---|
 | `demo-toplevel` | The demo system toplevel builds. |
