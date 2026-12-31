@@ -391,11 +391,11 @@
         "narHash": "sha256-rtGi9ddTHW3BMiV8r5BObVU+VrAwY5XlGtIQ55fy5Lw=",
         "rev": "21f5a9ac13be53cfc684f545a7a3374d5b9eb626",
         "type": "git",
-        "url": "https://git.corbet.ch/corbet-nix/nixboot-corbet-ch.git"
+        "url": "https://git.corbet.ch/corbet-nix/nixboot.git"
       },
       "original": {
         "type": "git",
-        "url": "https://git.corbet.ch/corbet-nix/nixboot-corbet-ch.git"
+        "url": "https://git.corbet.ch/corbet-nix/nixboot.git"
       }
     },
     "nixfs": {
@@ -410,11 +410,11 @@
         "narHash": "sha256-3zhPu4P4vP/9yFj9duVh+BpZtX/xcyf935R1ZDltFA4=",
         "rev": "160485fccf69f5a4ba96896cb90bb3af6e1f2bca",
         "type": "git",
-        "url": "https://git.corbet.ch/corbet-nix/nixfs-corbet-ch.git"
+        "url": "https://git.corbet.ch/corbet-nix/nixfs.git"
       },
       "original": {
         "type": "git",
-        "url": "https://git.corbet.ch/corbet-nix/nixfs-corbet-ch.git"
+        "url": "https://git.corbet.ch/corbet-nix/nixfs.git"
       }
     },
     "nixkernel": {
@@ -449,11 +449,11 @@
         "narHash": "sha256-ip14+/bto07PKWkZnmi9C6qbd6DZVMkt0DDwgV1b/yY=",
         "rev": "2374d8c38536b776d687f3066c01c20ccf4c3c82",
         "type": "git",
-        "url": "https://git.corbet.ch/corbet-nix/nixluks-corbet-ch.git"
+        "url": "https://git.corbet.ch/corbet-nix/nixluks.git"
       },
       "original": {
         "type": "git",
-        "url": "https://git.corbet.ch/corbet-nix/nixluks-corbet-ch.git"
+        "url": "https://git.corbet.ch/corbet-nix/nixluks.git"
       }
     },
     "nixpkgs": {
@@ -547,11 +547,11 @@
         "narHash": "sha256-6UO18SdP5eUujsGkEsiksHQ/W/lT4jAh8tI80HeeT2c=",
         "rev": "7e2b3de4eada3c4914c0c45222143b411e49d722",
         "type": "git",
-        "url": "https://git.corbet.ch/corbet-nix/nixram-corbet-ch.git"
+        "url": "https://git.corbet.ch/corbet-nix/nixram.git"
       },
       "original": {
         "type": "git",
-        "url": "https://git.corbet.ch/corbet-nix/nixram-corbet-ch.git"
+        "url": "https://git.corbet.ch/corbet-nix/nixram.git"
       }
     },
     "pre-commit": {

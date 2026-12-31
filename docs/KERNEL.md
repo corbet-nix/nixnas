@@ -22,7 +22,7 @@ A host that sets one of these gets an evaluation warning naming the nixkernel op
 Setting `nixkernel.*` directly always wins: the bridge only sets defaults.
 
 **The level.** A host that sets `kernel.march` gets that level. A host that leaves it unset and
-declares its CPU in [nixcpu](https://git.corbet.ch/corbet-nix/nixcpu-corbet-ch) gets nixkernel's
+declares its CPU in [nixcpu](https://git.corbet.ch/corbet-nix/nixcpu) gets nixkernel's
 choice from that CPU, with `x86_64-v1` last in the preference so a nixnas host stays on a CachyOS
 kernel. A host with neither keeps the old default, `x86_64-v1`, which every x86-64 CPU runs.
 nixkernel refuses any level above `x86_64-v1` that the declared CPU cannot run, so a host that forces

@@ -45,7 +45,7 @@
     # mechanism-lives-in-its-own-flake split nixnas already uses for the
     # kernel and the boot chain.
     nixram = {
-      url = "git+https://git.corbet.ch/corbet-nix/nixram-corbet-ch.git";
+      url = "git+https://git.corbet.ch/corbet-nix/nixram.git";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -57,7 +57,7 @@
     # modules/boot/nixboot.nix is the bridge that reads `nixnas.boot.*` and
     # `nixnas.admin.authorizedKeys` and writes nixboot's own `nixboot.*` options.
     nixboot = {
-      url = "git+https://git.corbet.ch/corbet-nix/nixboot-corbet-ch.git";
+      url = "git+https://git.corbet.ch/corbet-nix/nixboot.git";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -73,7 +73,7 @@
     # and which a co-declaring consumer must leave alone (`order`). Same
     # mechanism-lives-in-its-own-flake split as nixram/nixboot above.
     nixluks = {
-      url = "git+https://git.corbet.ch/corbet-nix/nixluks-corbet-ch.git";
+      url = "git+https://git.corbet.ch/corbet-nix/nixluks.git";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -84,7 +84,7 @@
     # no reason to install (nixnas already knows exactly which filesystem tools it needs and
     # installs them itself).
     nixfs = {
-      url = "git+https://git.corbet.ch/corbet-nix/nixfs-corbet-ch.git";
+      url = "git+https://git.corbet.ch/corbet-nix/nixfs.git";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };

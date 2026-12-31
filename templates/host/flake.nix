@@ -23,7 +23,7 @@
     };
     # Your CPU, declared once: nixkernel (inside nixnas) picks the kernel level from it and
     # refuses one the CPU cannot run.
-    nixcpu.url = "git+https://git.corbet.ch/corbet-nix/nixcpu-corbet-ch.git?allRefs=1";
+    nixcpu.url = "git+https://git.corbet.ch/corbet-nix/nixcpu.git?allRefs=1";
     sops-nix = {
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
